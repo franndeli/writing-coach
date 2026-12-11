@@ -1,7 +1,7 @@
 {
   "name": "writing-coach",
-  "version": "0.1.1",
-  "description": "An AI writing coach that restructures your ideas into LinkedIn posts and blog articles. It changes the structure, never your words. Includes a voice-dictated journal it mines critically for post ideas.",
+  "version": "0.2.0",
+  "description": "An AI writing coach: give it what you want to tell, get back a post for LinkedIn, X or a blog in your own voice. Every word it adds is marked and listed.",
   "license": "MIT",
   "author": "Francisco José Delicado González",
   "repository": {
@@ -14,7 +14,7 @@
     "writing",
     "linkedin",
     "blogging",
-    "journal",
+    "x",
     "claude-code",
     "codex"
   ],

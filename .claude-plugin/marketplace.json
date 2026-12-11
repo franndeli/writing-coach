@@ -1,6 +1,6 @@
 {
   "name": "writing-coach",
-  "description": "Writing Coach: restructure your ideas, never your words.",
+  "description": "Writing Coach: your material, your voice, every added word marked.",
   "owner": {
     "name": "Francisco José Delicado González",
     "url": "https://github.com/franndeli"
@@ -9,7 +9,7 @@
     {
       "name": "writing-coach",
       "source": "./",
-      "description": "Restructures your ideas into LinkedIn posts and blog articles. It changes the structure, never your words."
+      "description": "Turns what you want to tell into a post for LinkedIn, X or a blog, in your own voice. Every word it adds is marked and listed."
     }
   ]
 }
