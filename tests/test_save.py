@@ -9,11 +9,15 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "writing-coach" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import init_workspace as iw  # noqa: E402
+from support import use_test_git_identity  # noqa: E402
 import save  # noqa: E402
 
 DICTATION = "vale, lo de hoy\r\nconté 11 personas… \u201cdos\u201d decisiones, 'de verdad'\r\n$HOME `x`".encode("utf-8")
 FIRST_ANSWER = "decidimos dejar el script \u2014 ¡por fin!\n".encode("utf-8")
 SECOND_ANSWER = "llevábamos un mes".encode("utf-8")
+
+
+use_test_git_identity()
 
 
 class SaveTest(unittest.TestCase):

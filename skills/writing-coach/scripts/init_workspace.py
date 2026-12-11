@@ -45,12 +45,22 @@ def is_redundant_gitkeep(rel: Path, dst: Path) -> bool:
     return rel.name == ".gitkeep" and dst.parent.is_dir() and any(dst.parent.iterdir())
 
 
-def git_init(target: Path, git: str) -> None:
-    if (target / ".git").exists():
-        return
-    result = subprocess.run([git, "init", "-q", "-b", "main"], cwd=target, capture_output=True, text=True)
+def run_git(git: str, target: Path, *args: str) -> None:
+    result = subprocess.run([git, *args], cwd=target, capture_output=True, text=True)
     if result.returncode != 0:
-        raise InputError(f"git init failed in {target}: {result.stderr.strip() or result.returncode}")
+        raise InputError(f"git {args[0]} failed in {target}: {result.stderr.strip() or result.returncode}")
+
+
+def git_init(target: Path, git: str) -> None:
+    if not (target / ".git").exists():
+        run_git(git, target, "init", "-q", "-b", "main")
+
+
+def commit_added(target: Path, git: str, added: list[Path]) -> None:
+    if added:
+        paths = [rel.as_posix() for rel in added]
+        run_git(git, target, "add", "--", *paths)
+        run_git(git, target, "commit", "-q", "-m", "setup: add workspace files", "--", *paths)
 
 
 def init_workspace(target: Path, skill_dir: Path = SKILL_DIR) -> tuple[list[Path], list[Path]]:
@@ -75,6 +85,7 @@ def init_workspace(target: Path, skill_dir: Path = SKILL_DIR) -> tuple[list[Path
             shutil.copy2(template / rel, dst)
             added.append(rel)
     git_init(target, git)
+    commit_added(target, git, added)
     return added, skipped
 
 

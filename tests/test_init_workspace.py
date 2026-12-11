@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / "skills" / "writing-coach"
 sys.path.insert(0, str(SKILL / "scripts"))
 import init_workspace as iw  # noqa: E402
+from support import use_test_git_identity  # noqa: E402
 from inputs import InputError  # noqa: E402
 
 TEMPLATE = SKILL / "assets" / "workspace"
@@ -19,6 +20,9 @@ TEMPLATE = SKILL / "assets" / "workspace"
 
 def snapshot(folder: Path) -> dict:
     return {p.relative_to(folder): p.read_bytes() for p in folder.rglob("*") if p.is_file() and ".git" not in p.parts}
+
+
+use_test_git_identity()
 
 
 class InitWorkspaceTest(unittest.TestCase):
@@ -48,6 +52,38 @@ class InitWorkspaceTest(unittest.TestCase):
         self.assertEqual(snapshot(self.ws), before)
         self.assertEqual((self.ws / "STYLE.md").read_bytes(), b"my real style\r\n")
         self.assertFalse((self.ws / "samples" / "linkedin" / ".gitkeep").exists())
+
+    def git(self, *args) -> str:
+        return subprocess.run(["git", *args], cwd=self.ws, capture_output=True, text=True, check=True).stdout
+
+    def test_fresh_setup_commits_what_it_created(self):
+        added, _ = iw.init_workspace(self.ws)
+        committed = self.git("ls-files").split()
+        self.assertEqual(sorted(committed), sorted(rel.as_posix() for rel in added))
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_setup_commits_only_the_files_it_added(self):
+        self.ws.mkdir()
+        self.git("init", "-q", "-b", "main")
+        (self.ws / "notes.md").write_text("first\n", encoding="utf-8")
+        self.git("add", "notes.md")
+        self.git("commit", "-q", "-m", "mine")
+        (self.ws / "notes.md").write_text("first\nchanged, not committed\n", encoding="utf-8")
+        (self.ws / "idea.md").write_text("untracked\n", encoding="utf-8")
+        (self.ws / "STYLE.md").write_text("my style, untracked\n", encoding="utf-8")
+        added, skipped = iw.init_workspace(self.ws)
+        self.assertIn(Path("STYLE.md"), skipped)
+        last_commit = self.git("show", "--name-only", "--format=", "HEAD").split()
+        self.assertEqual(sorted(last_commit), sorted(rel.as_posix() for rel in added))
+        status = self.git("status", "--porcelain").splitlines()
+        self.assertEqual(sorted(status), [" M notes.md", "?? STYLE.md", "?? idea.md"])
+
+    def test_setup_with_nothing_to_add_makes_no_commit(self):
+        iw.init_workspace(self.ws)
+        head = self.git("rev-parse", "HEAD")
+        added, _ = iw.init_workspace(self.ws)
+        self.assertEqual(added, [])
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
 
     def test_REQ_005_workspace_is_local_git_without_remote(self):
         iw.init_workspace(self.ws)
