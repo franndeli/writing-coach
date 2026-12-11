@@ -1,1 +1,1 @@
-we decided to drop the custom deploy script and move to the standard pipeline. we'd been circling that for a month
+decidimos dejar nuestro script de despliegue y pasar al pipeline estándar. llevábamos un mes dándole vueltas

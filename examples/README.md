@@ -1,67 +1,59 @@
 # Worked example: Alex Rivera
 
-Alex is a **fictional** engineering manager. This folder is a small workspace that shows one post, from a messy
-voice dictation to a published LinkedIn post and X post.
+Alex is a **fictional** engineering manager who dictates in Spanish and publishes in English. This folder is a
+small workspace that shows one post, from a messy dictation to a LinkedIn post and an X post.
 
 ```
 examples/alex/
-├── STYLE.md                       how Alex writes, quoting the samples
-├── samples/                       Alex's published posts, including the two below
+├── STYLE.md                      how Alex writes, quoting the samples
+├── samples/                      Alex's published posts, including the two below
 └── drafts/meetings-tax/
-    ├── raw.md                     the dictation, verbatim
-    ├── answers.md                 what Alex added when the coach asked
-    ├── post-linkedin.md, post-x.md    the posts, coach-added words marked {+like this+}
-    └── final-linkedin.md, final-x.md  what Alex approved and posted
+    ├── raw.md                    the dictation, byte for byte
+    ├── answers.md                what Alex added when the coach asked
+    └── post-linkedin.md, post-x.md
 ```
 
 ## 1. Alex dictates
 
-> ok so today's thing. we had the weekly sync and I counted, eleven people in the room for forty five minutes and like
-> two decisions. two. and honestly nobody's fault, it's the format. I keep thinking we are paying a meeting tax that
-> nobody approved. so I tried something, I cancelled the status part of the sync […] also need to book the dentist
+> vale, lo de hoy. teníamos la reunión semanal y conté, 11 personas en la sala durante 45 minutos y como dos
+> decisiones. dos. […] pero la reunión pasó de 45 minutos a 15 y dedicamos esos 15 al único problema difícil. […]
+> ah y tengo que pedir cita en el dentista
 
-and says *"write this for LinkedIn and X"*. The coach saves it exactly like that in [raw.md](alex/drafts/meetings-tax/raw.md).
+and says *"write this for LinkedIn and X"*. The coach saves it untouched with `save.py raw meetings-tax`.
 
-## 2. The coach builds the posts and asks
+## 2. The coach writes, and asks
 
-Alex's sentences are reordered and the warm-ups and the dentist are cut. One fact is missing, so the coach asks
-instead of making it up:
+Alex's samples are in English, so the posts are in English: a faithful translation, reordered, the dentist cut.
+Under the LinkedIn post the coach says:
 
 ```
-Fair point actually. But the meeting went from forty five minutes to fifteen, and we spent the fifteen on the one
-hard problem: [ASK: what did you decide in those fifteen minutes?]
+---
+Added by me: nothing.
+I'm missing: what did you decide in those 15 minutes?
 ```
 
-Alex answers *"we decided to drop the custom deploy script and move to the standard pipeline. we'd been circling that
-for a month"*, and the answer is saved verbatim in [answers.md](alex/drafts/meetings-tax/answers.md).
+The post leaves the decision out instead of guessing it. Alex answers *"decidimos dejar nuestro script de despliegue
+y pasar al pipeline estándar. llevábamos un mes dándole vueltas"*, saved with `save.py answer`, and the coach adds it.
 
-## 3. The check lists every word that isn't Alex's
-
-Where the post needed a bridge or an ending, the coach wrote one in Alex's voice and marked it:
+## 3. The check
 
 ```console
-$ python3 check_words.py drafts/meetings-tax/post-linkedin.md
-drafts/meetings-tax/post-linkedin.md
-
-Added by the coach (3):
-  line 7: So
-  line 13: We didn't stop talking. We stopped reading status out loud to each other.
-  line 17: Try it with one meeting. See what is left.
-
-✅ Ready for review: every unmarked word is the writer's.
+$ python3 check_post.py drafts/meetings-tax/post-linkedin.md
+✅ drafts/meetings-tax/post-linkedin.md: every number comes from the writer and the length fits.
 ```
 
-If the coach had slipped in a word without marking it, or added a number, the check would say *Not ready*.
+Had the coach written "12 people", the check would fail: 12 is nowhere in what Alex said. It only sees numbers in
+digits and the X length; whether a name or an event was made up rests on the coach following its rules, and on the
+"Added by me" list.
 
 ## 4. Alex approves
 
-The finals are the posts without the markers. They are copied into `samples/`, and the coach refreshes
-[STYLE.md](alex/STYLE.md): *"Added the meeting-tax post: you close with a short action, and your X posts keep the
-claim and the result."*
+Both posts are saved into `samples/` and the coach refreshes [STYLE.md](alex/STYLE.md): *"Added the meeting-tax
+posts: you close on a flat claim, and you publish in English."*
 
 ## Try it yourself
 
 ```sh
 cd examples/alex
-python3 ../../skills/writing-coach/scripts/check_words.py drafts/meetings-tax/post-linkedin.md
+python3 ../../skills/writing-coach/scripts/check_post.py drafts/meetings-tax/post-x.md
 ```

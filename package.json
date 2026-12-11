@@ -1,7 +1,7 @@
 {
   "name": "writing-coach",
   "version": "0.2.0",
-  "description": "An AI writing coach: give it what you want to tell, get back a post for LinkedIn, X or a blog in your own voice. Every word it adds is marked and listed.",
+  "description": "An AI writing coach: tell it what happened in any language, get back a post for LinkedIn, X or a blog in your own voice. Faithful to what you said; it lists anything it added and asks for missing facts.",
   "license": "MIT",
   "author": "Francisco José Delicado González",
   "repository": {

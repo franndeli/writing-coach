@@ -1,6 +1,6 @@
 {
   "name": "writing-coach",
-  "description": "Writing Coach: your material, your voice, every added word marked.",
+  "description": "Writing Coach: what you said, in your voice, nothing invented.",
   "owner": {
     "name": "Francisco José Delicado González",
     "url": "https://github.com/franndeli"
@@ -9,7 +9,7 @@
     {
       "name": "writing-coach",
       "source": "./",
-      "description": "Turns what you want to tell into a post for LinkedIn, X or a blog, in your own voice. Every word it adds is marked and listed."
+      "description": "Turns what you tell it, in any language, into a post for LinkedIn, X or a blog in your own voice. Faithful to what you said; it lists anything it added and asks for missing facts."
     }
   ]
 }

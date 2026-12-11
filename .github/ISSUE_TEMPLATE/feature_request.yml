@@ -17,5 +17,5 @@ body:
     attributes:
       label: Core rule
       options:
-        - label: This keeps every coach-added word marked, and invents no facts.
+        - label: This keeps posts faithful and additions listed, and invents no facts.
           required: true

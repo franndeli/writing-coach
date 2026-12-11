@@ -4,8 +4,8 @@ Thanks for helping! This project is small on purpose: Markdown instructions plus
 
 ## Ground rules
 
-1. **The requirements in `goal-and-requirements.md` are binding.** Above all: every word the coach adds is marked
-   and listed, and it never invents an event, a result, a number or a name. Changes that weaken this won't be
+1. **The requirements in `goal-and-requirements.md` are binding.** Above all: the raw text is never edited, the post
+   stays faithful and lists what the coach added, and the coach never invents an event, a result, a number or a name. Changes that weaken this won't be
    merged, even as options.
 2. **Never include real personal writing**: not in issues, PRs, tests, or the template. Use invented text, like
    the fictional writer in `examples/alex/`. A test fails if the workspace template contains real content.
@@ -19,7 +19,7 @@ Thanks for helping! This project is small on purpose: Markdown instructions plus
 |---|---|
 | `skills/writing-coach/SKILL.md` | Find the workspace, the rules, pick a workflow |
 | `skills/writing-coach/references/` | `write.md` and `setup.md`, the two workflows |
-| `skills/writing-coach/scripts/` | `check_words.py`, `init_workspace.py` |
+| `skills/writing-coach/scripts/` | `init_workspace.py`, `save.py`, `check_post.py`, `inputs.py` |
 | `skills/writing-coach/assets/workspace/` | Template copied into a new private workspace |
 | `prompts/`, `commands/` | Pi and Claude Code slash commands |
 | `examples/alex/` | Worked example (fictional) |

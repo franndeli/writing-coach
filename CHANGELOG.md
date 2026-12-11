@@ -5,23 +5,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.2.0] - 2026-12-11
 
-The tool now does one thing: you give it what you want to tell, and it gives you back a post. This release breaks
-existing setups; read what was removed.
+The tool now does one thing: you tell it something, and it gives you back a post. This release breaks existing
+setups; read what was removed.
 
 ### Changed
-- **Two commands: `write` and `setup`.** `write` takes your raw material and the platforms (LinkedIn, X, blog;
-  default LinkedIn and X), saves the raw text untouched, and returns a post for each platform built from your own
-  sentences. `setup` creates the private workspace and builds `STYLE.md` from your samples.
-- **The coach now fills gaps in your voice**, following `STYLE.md`, instead of only asking. Every word it adds is
-  marked `{+like this+}`, and `check_words.py` lists them. It still never invents an event, a result, a number or a
-  name: it leaves an `[ASK: …]` and asks.
-- `check_words.py` takes one argument, the post. Connecting words (`and`, `but`, `so`…) the coach adds are no longer
-  exempt; they are marked like any other added word. An added number fails the check.
-- When you approve a post, it goes into `samples/` and the coach refreshes `STYLE.md` itself, telling you in one
-  line what changed. Git history is the record.
-- X is a supported platform (`samples/x/`).
+- **Two commands: `write` and `setup`.** `write` takes what you want to tell, dictated or pasted in any language,
+  and the platforms (LinkedIn, X, blog; default LinkedIn and X). It returns a clean post for each, in the language
+  of your samples for that platform, faithful to what you said: your sentences reordered and cut, or a plain
+  translation in your voice. `setup` creates the private workspace and builds `STYLE.md` from your samples.
+- **The coach may now add words.** Under each post it lists what it added ("nothing" when so) and the facts it is
+  missing, as questions. It still never invents an event, a result, a number or a name, and writes the post
+  without them. The list is the coach's judgement; no script checks it.
+- **`save.py`** saves the raw text byte for byte and refuses to replace it, appends your later answers verbatim,
+  and saves samples without ever replacing one.
+- **`check_post.py`** fails when a post has a number in digits that you never gave, or an X post over 280
+  characters. It does not see spelled-out numbers, names or events.
+- Setup refuses to create a workspace inside the tool, fails when git is missing or `git init` fails, and checks
+  that nothing is in the way before writing a file.
+- When you approve a post, it joins your samples and the coach refreshes `STYLE.md`, telling you in one line what
+  changed. X is a supported platform (`samples/x/`).
 
 ### Removed
+- `check_words.py`, `glue_words.txt` and the rule that the coach never adds words of its own.
 - The journal and everything built on it: capture, tags, themes, candidates, monthly rollups, the journal review,
   promote, and `journal.py`.
 - `GOALS.md` and the goals interview.
@@ -29,13 +34,11 @@ existing setups; read what was removed.
 - The commands `coach-init`, `doctor`, `goals`, `journal`, `review-journal`, `promote`, `bootstrap-style`,
   `new-draft`, `interview`, `restructure`, `challenge`, `check`, `learn`, `update-style` and `publish`.
 - The feedback log, `feedback/preferences.md` and the "3 consistent decisions" rule for style changes.
-- Draft files `brief.md`, `interview.md`, `allow.txt` and `structure-*.md`, the `templates/` folder, and the
-  `check_words.py` options `--draft`, `--source`, `--sources-only`, `--section`, `--glue` and `--min-run`.
-- The rule that the coach never adds words of its own. It is replaced by: every added word is marked and listed.
+- Draft files `brief.md`, `interview.md`, `allow.txt`, `structure-*.md` and `final-*.md`, and the `templates/` folder.
 
 There is no migration. In a workspace created by 0.1.1, the coach ignores `journal/`, `GOALS.md`, `feedback/`
 and `templates/`; delete them if you no longer want them. That workspace's `AGENTS.md` still says the coach never
-adds words, and personal overrides win: delete that line to get gap filling.
+adds words, and personal overrides win: delete that line to get the new behaviour.
 
 ## [0.1.1] - 2026-10-31
 

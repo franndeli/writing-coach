@@ -1,7 +1,5 @@
-We are paying a meeting tax that nobody approved.
+We are paying a meeting tax nobody approved: 11 people, 45 minutes, two decisions.
 
-Eleven people, forty five minutes, two decisions. {+So+} I cancelled the status part of the sync.
+I cancelled the status part and asked for three-line written updates. The meeting went from 45 minutes to 15.
 
-The meeting went from forty five minutes to fifteen.
-
-The fix isn't fewer meetings, it's meetings that only do what writing can't.
+The fix isn't fewer meetings. It's meetings that only do what writing can't.

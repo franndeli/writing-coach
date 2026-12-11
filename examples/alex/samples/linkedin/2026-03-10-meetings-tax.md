@@ -6,18 +6,14 @@ url: ""
 
 We are paying a meeting tax that nobody approved.
 
-Eleven people in the room for forty five minutes. Two decisions. Two.
+11 people in the room for 45 minutes. Two decisions. Two.
 
-And honestly nobody's fault, it's the format.
+And honestly, it's nobody's fault. It's the format.
 
-So I cancelled the status part of the sync and asked everyone to write a three line update in the channel before Monday.
+So I tried something. I cancelled the status part of the meeting and asked everyone to write a three-line update in the channel before Monday.
 
-People were suspicious. Marco said it feels like we stopped talking.
+People were suspicious. Marco said it feels like we've stopped talking. He has a point.
 
-Fair point actually. But the meeting went from forty five minutes to fifteen, and we spent the fifteen on the one hard problem: we decided to drop the custom deploy script and move to the standard pipeline. We'd been circling that for a month.
+But the meeting went from 45 minutes to 15, and we spent those 15 on the one hard problem: we decided to drop our own deploy script and move to the standard pipeline. We'd been going round in circles on it for a month.
 
-We didn't stop talking. We stopped reading status out loud to each other.
-
-The fix isn't fewer meetings, it's meetings that only do what writing can't. Arguing. Deciding. Feeling the room.
-
-Try it with one meeting. See what is left.
+The fix isn't fewer meetings. It's meetings that only do what writing can't. Arguing. Deciding. Feeling the room.

@@ -2,7 +2,7 @@
 
 This repo is the **public, open-source tool**. It never holds anyone's personal writing.
 
-- The product is two workflows, Write and Setup. The spec is `goal-and-requirements.md`; its REQ ids are binding,
+- The product is two workflows, Write and Setup, plus three scripts: `init_workspace.py`, `save.py`, `check_post.py`. The spec is `goal-and-requirements.md`; its REQ ids are binding,
   and tests that check one carry its id in the name (`test_REQ_002_…`).
 - The skill lives in `skills/writing-coach/` and must stay self-contained (portable Agent Skill):
   `SKILL.md` (router + rules), `references/` (`write.md`, `setup.md`), `scripts/` (dependency-free Python 3), `assets/workspace/` (template).
