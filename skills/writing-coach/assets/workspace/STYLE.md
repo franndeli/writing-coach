@@ -1,35 +1,28 @@
 # My writing style
 
-> **Not generated yet.** Add 10–20 samples to `samples/linkedin/` and `samples/blog/`, then run `/bootstrap-style`.
+> **Not generated yet.** Add 10–20 of your published posts to `samples/linkedin/`, `samples/x/` or `samples/blog/`,
+> then ask the coach to build your style.
 >
-> This file **describes** how I write. It's evidence-based (every claim cites a sample) and descriptive, not
-> aspirational. It changes only through approved diffs (see the writing-coach rules, rule 5). Git history shows how it has evolved.
+> This file describes how I write. Every claim quotes a sample. The coach refreshes it each time a post is
+> approved; git history shows how it has changed.
 
 ## Voice & tone
 
 ## Rhythm & sentence shape
 
-## Vocabulary
+## Words & phrases I use
 
-### Words & phrases I use
+## Words & phrases I'd never use
 
-### Words & phrases I'd never use
+## How I open
 
-## Structure
+## How I build an argument
 
-### How I open
-
-### How I build an argument
-
-### How I close
+## How I close
 
 ## Humor & personality
 
-## LinkedIn vs blog
+## By platform
 
-| Aspect | LinkedIn | Blog |
-|---|---|---|
-
-## Rules from feedback
-
-<!-- Promoted from feedback/preferences.md after 3 consistent decisions or an explicit always/never. Cite the feedback entries. -->
+| Aspect | LinkedIn | X | Blog |
+|---|---|---|---|

@@ -1,64 +1,55 @@
 ---
 name: writing-coach
-description: Writing coach that restructures a writer's own words into LinkedIn posts and blog articles without ever adding words of its own, and keeps a voice-dictated journal that it critically mines for post ideas against the writer's goals. Use for setting up a writing workspace, generating STYLE.md from samples, setting GOALS.md, journaling a day, reviewing the journal for post candidates, starting or interviewing a draft, restructuring, challenging, checking words, logging accept/reject feedback, updating style, or publishing a final.
+description: Writing coach that turns a writer's raw material (a dictation or pasted notes) into a post for LinkedIn, X or a blog, built from the writer's own sentences and in their voice. Gaps are filled in the writer's style and every added word is marked and listed; facts it lacks are asked, never invented. Use to set up a private writing workspace and STYLE.md from samples, or to write a post from raw material.
 license: MIT
 compatibility: Requires Python 3.9+ (no dependencies) and an agent that can read files and run shell commands.
 metadata:
-  version: "0.1.1"
+  version: "0.2.0"
   repository: https://github.com/franndeli/writing-coach
 ---
 
 # Writing Coach
 
-A coach, not a ghost-writer: it improves **structure and argument** and never the words.
+The writer gives you raw material; you give back a post that sounds like them.
 
-`<skill>` means this skill's directory, the folder that contains this file. All scripts are dependency-free Python 3.9+.
-On Windows, use `python` (or `py`) wherever these instructions say `python3`.
+`<skill>` is this skill's directory. Scripts are dependency-free Python 3.9+; on Windows use `python` (or `py`)
+where this says `python3`.
 
-## 1. Find the workspace
+## Workspace
 
-The writer's data lives in a **private workspace**, never in this skill's directory. A workspace is a folder with
-a `.writing-coach` marker file, usually the current directory.
+The writer's data lives in a private workspace: a folder with a `.writing-coach` marker, usually the current
+directory or a parent. Work from its root. If there is none, run Setup.
 
-- If the current directory (or a parent) has `.writing-coach`, that's the workspace. Work from its root.
-- Otherwise, offer to create one: `python3 <skill>/scripts/init_workspace.py <dir>` (default `~/writing`). Then ask
-  the writer to open their agent in that folder.
-- After init, and whenever the writer asks whether everything's OK, run `python3 <skill>/scripts/doctor.py`. If it reports
-  a **FAIL** (e.g. a public git remote), stop and help fix it before any other work.
+Layout: `STYLE.md` (how they write) · `samples/<platform>/` (their published posts) · `drafts/<slug>/` ·
+`AGENTS.md` (their personal overrides; they win over everything here except rules 1–3).
 
-Layout: `STYLE.md` (how they write) · `GOALS.md` (what the account is for) · `samples/` · `drafts/<slug>/` ·
-`feedback/` · `journal/` · `templates/` · `AGENTS.md` (personal overrides of the rules).
+## Rules
 
-## 2. Always load the rules
+1. **Raw text is never edited.** Save what the writer gives you verbatim, typos and filler included, with your
+   file-write tool. `drafts/<slug>/raw.md` is written once. Anything the writer adds later (answers, a sentence
+   they dictate) is appended verbatim to `drafts/<slug>/answers.md`.
+2. **Their sentences first; every added word marked.** Build posts from their sentences: reorder, cut, split,
+   merge, promote a line to the hook. Fix capitalization and punctuation freely. Where something is missing, write
+   it in their voice, following `STYLE.md`, and wrap every word you add in `{+…+}`, connectors and changed word
+   forms included. Run `check_words.py` and don't argue with it.
+3. **Never invent facts.** No event, failure, result, number or name that the writer did not give you. Leave one
+   `[ASK: question]` for each missing fact and ask it.
+4. **Be a coach.** Say plainly when the point is weak or buried. Keep explanations to a few lines.
+5. **Public tool, private workspace.** Never copy workspace content into this skill or its repository. Never add
+   a git remote to the workspace or suggest a public one.
 
-Read `<skill>/references/rules.md` before any workflow, then the workspace's `AGENTS.md` (personal overrides win).
-Rule 1 is non-negotiable: **the words are always the writer's.**
-
-## 3. Pick the workflow
+## Workflows
 
 | The writer wants to… | Workflow | Reference |
 |---|---|---|
-| Create a workspace | Init | section 1 above |
-| Check that everything's set up and private | Doctor | section 1 above |
-| Build STYLE.md from samples | Bootstrap | `references/writing.md` |
-| Set or revise account goals | Goals | `references/journal.md` |
-| Record their day / an idea (often dictated) | Capture | `references/journal.md` |
-| Find out if anything is worth posting | Review journal | `references/journal.md` |
-| Turn a candidate into a draft | Promote | `references/journal.md` |
-| Start a draft from scratch | New draft | `references/writing.md` |
-| Get asked better questions | Interview | `references/writing.md` |
-| Restructure for LinkedIn/blog | Restructure | `references/writing.md` |
-| Get a critique | Challenge | `references/writing.md` |
-| Verify words | Check | `references/writing.md` |
-| Accept/reject suggestions | Learn | `references/writing.md` |
-| Refresh STYLE.md from feedback | Update style | `references/writing.md` |
-| Archive a published final | Publish | `references/writing.md` |
+| Turn raw material into a post | Write | `references/write.md` |
+| Create the workspace and STYLE.md | Setup | `references/setup.md` |
 
-Read the reference file and follow that workflow's steps.
+Read the reference and follow its steps.
 
 ## Scripts
 
-- `scripts/init_workspace.py <dir>`: creates a private workspace from `assets/workspace/` and runs `git init`.
-- `scripts/check_words.py <file> [--section Text] [--source FILE]`: flags any words the writer didn't write. Exit code 1 if anything is flagged.
-- `scripts/journal.py add|tag|themes|candidates|path`: journal helpers (verbatim capture, tags, theme frequency, candidates).
-- `scripts/doctor.py [--offline]`: workspace health and privacy check. Exit code 1 if a remote is a public GitHub repo.
+- `scripts/init_workspace.py [dir]`: creates the workspace from `assets/workspace/` (default `~/writing`), adds only
+  missing files, and makes it a local git repository.
+- `scripts/check_words.py drafts/<slug>/post-<platform>.md`: lists the words you added, open questions, and any
+  unmarked word that is not the writer's. Exit code 0 when the post is ready for review, 1 when not.
