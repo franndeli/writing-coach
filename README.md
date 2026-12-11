@@ -2,9 +2,9 @@
 
 # ✍️ writing-coach
 
-**An AI writing coach that changes the structure, never your words.**
+**An AI writing coach: tell it what happened, get a post in your own voice.**
 
-Turn messy voice notes into LinkedIn posts and blog articles that still sound like you, because every word *is* yours.
+Turn a messy voice note into a LinkedIn post, an X post or a blog article that sounds like you, and see exactly which words are not yours.
 
 [![CI](https://github.com/franndeli/writing-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/franndeli/writing-coach/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/franndeli/writing-coach?sort=semver)](https://github.com/franndeli/writing-coach/releases)
@@ -15,47 +15,43 @@ Turn messy voice notes into LinkedIn posts and blog articles that still sound li
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20·%20no%20deps-3776AB)](#install)
 [![Pi package](https://img.shields.io/badge/pi-package-8A2BE2)](https://pi.dev/packages/writing-coach)
 
-[Install](#install) · [Quick start](#quick-start) · [Example](examples/README.md) · [How it works](#how-it-works) · [FAQ](#faq)
+[Install](#install) · [Quick start](#quick-start) · [Example](examples/README.md) · [FAQ](#faq)
 
 </div>
 
 ---
 
-Most AI writing help makes posts sound like AI. **writing-coach** does the opposite. It works on *what to lead with,
-what to cut, where the argument is thin*, and asks you for anything missing instead of making it up:
-
-```
-[GAP: the post ends on the idea but gives the reader nothing to do. What would you want another manager to try on Monday?]
-```
-
-A checker script then proves the final text is yours:
+Most AI writing help makes posts sound like AI. **writing-coach** builds the post from *your* sentences, in the order
+that works for the platform. Where something is missing, it writes the gap in your voice, taken from your own past
+posts, and marks every word it added so you can review exactly what isn't yours:
 
 ```console
-$ python3 check_words.py drafts/meetings-tax/final-linkedin.md
-✅ drafts/meetings-tax/final-linkedin.md: all 150 words are yours.
+$ python3 check_words.py drafts/meetings-tax/post-linkedin.md
+Added by the coach (3):
+  line 7: So
+  line 13: We didn't stop talking. We stopped reading status out loud to each other.
+  line 17: Try it with one meeting. See what is left.
 
-$ python3 check_words.py drafts/meetings-tax/polished-by-ai.md
-⚠️  8 of 36 words not found in your text.
-  line 1: Meetings are silently draining our team's productivity.
-      ✗ silently draining our team's productivity
+✅ Ready for review: every unmarked word is the writer's.
+```
+
+It never invents what happened. A missing event, result, number or name becomes a question:
+
+```
+[ASK: what did you decide in those fifteen minutes?]
 ```
 
 ## Before → after
 
 <table>
-<tr><th>What Alex dictated (three different days)</th><th>What Alex posted</th></tr>
+<tr><th>What Alex dictated</th><th>What Alex posted on LinkedIn</th></tr>
 <tr><td valign="top">
 
 *ok so today's thing. we had the weekly sync and I counted, eleven people in the room for forty five minutes and like
 two decisions. two. and honestly nobody's fault, it's the format. I keep thinking we are paying a meeting tax that
-nobody approved. anyway also the new hire Priya shipped her first PR…*
-
-*tired. tried something, I cancelled the status part of the sync and asked everyone to write a three line update in
-the channel before monday. people were suspicious. Marco said it feels like we stopped talking. fair point actually.
-but the meeting went from forty five minutes to fifteen…*
-
-*random thought on the bike, the meeting tax is real but the fix isn't fewer meetings, it's meetings that only do what
-writing can't. arguing. deciding. feeling the room. also need to book the dentist*
+nobody approved. so I tried something, I cancelled the status part of the sync and asked everyone to write a three
+line update in the channel before monday. people were suspicious. Marco said it feels like we stopped talking. fair
+point actually. but the meeting went from forty five minutes to fifteen […] also need to book the dentist*
 
 </td><td valign="top">
 
@@ -72,32 +68,23 @@ People were suspicious. Marco said it feels like we stopped talking.
 Fair point actually. But the meeting went from forty five minutes to fifteen, and we spent the fifteen on the one hard
 problem: we decided to drop the custom deploy script and move to the standard pipeline. […]
 
+We didn't stop talking. We stopped reading status out loud to each other.
+
 The fix isn't fewer meetings, it's meetings that only do what writing can't. Arguing. Deciding. Feeling the room.
 
-Cancel the status part of one meeting. Just one. See what is left.
+Try it with one meeting. See what is left.
 
 </td></tr>
 </table>
 
-Alex is fictional. See the [full walkthrough](examples/README.md): the journal, the review verdicts, the interview,
-the restructure with its gap, and the feedback that became a rule.
-
-## Features
-
-- 🔒 **Your words only.** Allowed: reorder, cut, split, merge, promote a line to a hook, and a short list of glue words (`and`, `but`, `so`…). Everything else becomes a `[GAP]` question. `check_words.py` enforces it.
-- 🎙️ **Voice journal.** Dictate your day; it's saved verbatim and append-only, and tagged quietly. No "you should post this!" nagging.
-- 🧐 **A critical filter, not an idea machine.** Ask for a review and ideas are ruled **IN or OUT** against your `GOALS.md`, with reasons. "Nothing worth posting this week" is a normal answer.
-- 🧠 **Learns without overgeneralizing.** Feedback is scoped `post` or `preference`. A preference only becomes a style rule after 3 consistent decisions or an explicit "never", and only through a diff you approve.
-- 🪞 **Style ≠ coaching.** `STYLE.md` describes how *you* write, with citations from your posts. The coaching rules live in the skill. Improve one without touching the other.
-- 🛡️ **Private by design.** Your writing lives in your own workspace, never in this repo. `doctor.py` fails loudly if your workspace's git remote is public.
-- 🧰 **Works with your agent.** One Agent Skill for Claude Code, Codex, Cursor, Pi, OpenCode, Gemini CLI and more. Plain Markdown plus dependency-free Python on macOS, Linux and Windows.
+Alex is fictional. See the [full walkthrough](examples/README.md).
 
 ## Install
 
 | Agent | Command |
 |---|---|
-| **Claude Code** (plugin, adds `/writing-coach:*` commands) | `/plugin install writing-coach --marketplace franndeli/writing-coach` |
-| **Pi** (package, adds `/journal`, `/review-journal`, …) | `pi install npm:writing-coach` |
+| **Claude Code** (plugin, adds `/writing-coach:write` and `/writing-coach:setup`) | `/plugin install writing-coach --marketplace franndeli/writing-coach` |
+| **Pi** (package, adds `/write` and `/setup`) | `pi install npm:writing-coach` |
 | **Codex, Cursor, OpenCode, Gemini CLI, …** ([skills CLI](https://skills.sh)) | `npx skills add franndeli/writing-coach -g` |
 | **Manual** | Copy `skills/writing-coach/` into your agent's skills folder (e.g. `~/.claude/skills/`, `~/.codex/skills/`) |
 
@@ -107,99 +94,44 @@ Requirements: Python 3.9+ (preinstalled on macOS; on Windows use `python` or `py
 
 ## Quick start
 
-1. **Create your private workspace.** Ask your agent *"create my writing workspace"*, or run:
-   ```sh
-   python3 <skill-dir>/scripts/init_workspace.py ~/writing
-   ```
-2. **Open your agent in `~/writing`** and say:
-   - *"Set up my writing goals"*: a short interview that fills in `GOALS.md`.
-   - Drop 10–20 of your published posts in `samples/linkedin/` and `samples/blog/`, then say *"Analyze my samples and generate STYLE.md"*.
-3. **Live your life.** Whenever something happens: *"Journal:"* followed by your dictation.
-4. **Weekly:** *"Review my journal, is anything worth posting?"*
-5. **For an idea that's ruled in:** *"Promote it"*, then *"Interview me"*, *"Restructure for LinkedIn"*, *"Challenge it"*.
-6. **Write the final yourself** (fill the gaps), then *"Check my words"* and *"Publish"*.
-7. Accept or reject suggestions by number, and the coach learns.
+1. **Setup.** Ask your agent to *"set up my writing workspace"* (or run `setup`). It creates a private folder
+   (default `~/writing`). Drop 10–20 of your published posts in `samples/linkedin/`, `samples/x/` or `samples/blog/`,
+   and the coach builds `STYLE.md`, a description of how you write that quotes your posts.
+2. **Write.** Open your agent in `~/writing`, then dictate or paste what you want to tell: *"Write this for LinkedIn: …"*
+   (or run `write`). Without a platform you get LinkedIn and X.
+3. **Revise.** Answer its questions and say what to change. When you approve, the post is saved, it joins your
+   samples, and `STYLE.md` is refreshed.
 
-<details>
-<summary><b>All commands</b> (Pi: <code>/name</code> · Claude Code: <code>/writing-coach:name</code> · any agent: just ask)</summary>
+## Your workspace
 
-| Command | What it does |
-|---|---|
-| `coach-init [dir]` | Create your private workspace (default `~/writing`) |
-| `doctor` | Health and privacy check (flags public git remotes) |
-| `goals` | Interview → `GOALS.md` |
-| `journal` | Save a dictation verbatim to today's entry |
-| `review-journal [period]` | Rule candidates IN or OUT against your goals |
-| `promote <candidate> [slug]` | Turn an IN idea into a draft built from verbatim journal passages |
-| `bootstrap-style` | Generate `STYLE.md` from your samples, with citations |
-| `new-draft <slug>` | Start a draft from scratch |
-| `interview <slug>` | Get asked the questions a skeptical reader would ask |
-| `restructure <slug> [linkedin\|blog]` | Rebuild the draft from your words, with `[GAP]`s |
-| `challenge <slug>` | Critique the argument and structure |
-| `check <slug> [platform]` | Verify the final uses only your words |
-| `learn <slug> <decisions>` | Log accept/reject decisions (post vs preference) |
-| `update-style` | Propose `STYLE.md` changes from accumulated feedback |
-| `publish <slug> [platform]` | Archive the approved final into `samples/` |
-
-</details>
-
-## How it works
-
-```mermaid
-flowchart LR
-  D["🎙️ Dictation"] -->|verbatim| J["journal/YYYY/date.md"]
-  J -->|tags + quiet candidates| C["candidates.md"]
-  C -->|"review vs GOALS.md"| V{"IN / OUT"}
-  V -->|IN| R["drafts/slug/raw.md<br/>(verbatim passages)"]
-  R --> I["interview.md<br/>(your answers)"]
-  I --> S["structure-*.md<br/>(your words + GAPs)"]
-  S --> F["final-*.md<br/>(you write it)"]
-  F -->|check_words.py ✅| P["samples/ → STYLE.md"]
-```
-
-The **tool** (this repo) is public. Your **workspace** is a separate private folder:
+The **tool** (this repo) is public. Your **workspace** is a separate private folder, a local git repository:
 
 | In your workspace | What it is |
 |---|---|
-| `STYLE.md` | How you write: tone, rhythm, vocabulary, structure, LinkedIn vs blog, each claim citing your samples |
-| `GOALS.md` | Why you post, audience, topics you post about and never post about, comfortable cadence |
-| `samples/` | Your published posts. This is the style evidence. |
-| `journal/` | Verbatim dictations, candidate quotes, monthly digests |
-| `drafts/<slug>/` | `raw.md` (immutable) → `interview.md` → `structure-*.md` → your `final-*.md` |
-| `feedback/` | Accept/reject log, plus preferences waiting for promotion |
-| `AGENTS.md` | Your personal overrides of the coaching rules |
-
-**Why no vector database?** Journal memory is compressed *when you record it* (theme tags, short candidate quotes,
-monthly digests), and reviews read those small layers before opening specific entries with plain text search. At
-about 600 tokens a day, that holds up for years. Everything stays plain Markdown in git: portable across AI providers,
-and you can see how your style evolves.
+| `STYLE.md` | How you write, each point quoting your posts |
+| `samples/` | Your published posts: the evidence for your style |
+| `drafts/<slug>/` | `raw.md` (your material, never edited), `answers.md`, `post-*.md` (marked), `final-*.md` |
+| `AGENTS.md` | Your personal overrides, e.g. "Reply in Spanish" |
 
 ## Privacy
 
-- Your workspace never leaves your machine unless you push it. If you do, keep the remote **private**. `doctor.py` checks this, and the coach runs it before every journal review.
-- Your agent sends the files it reads to its model provider. Your journal is the most sensitive part, so choose a provider (or a local model) you trust with it.
-- This repo never contains anyone's real writing. A test enforces that the workspace template stays empty.
+- Your workspace never leaves your machine unless you push it. Setup adds no remote; if you add one, keep it **private**.
+- Your agent sends the files it reads to its model provider. Choose a provider (or a local model) you trust with your writing.
+- This repo never contains anyone's real writing. A test keeps the workspace template empty.
 
 ## FAQ
 
-**Can't I just ask ChatGPT not to change my words?** You can ask. Models drift anyway: a smoother transition here, a
-punchier verb there. This project makes the rule checkable with `check_words.py`, and turns every missing piece into a question for you.
+**Why not just ask ChatGPT?** It will smooth your phrasing and never tell you which words it changed. Here the post
+starts from your sentences, every added word is marked, and `check_words.py` fails if one slips through unmarked.
 
-**What about typos and grammar?** Small fixes (capitalization, agreement after merging two sentences) are listed
-separately for your approval. Approved ones go in the draft's `allow.txt` and count as yours.
+**Does it work in languages other than English?** Yes. The checker is language-agnostic.
 
-**Does it work in languages other than English?** Yes. The checker is language-agnostic, and the glue list ships with
-English and Spanish. Add your language's connectors to `glue_words.txt` (or a workspace-level `glue_words.txt`).
-
-**Will it make me post every day?** No. It's designed to rule ideas *out*. The review defaults to OUT and rules in at most about three ideas.
-
-**How do I update?** Update the plugin/package (`npx skills update`, `pi update --extensions`, or `/plugin` in Claude Code), then
-re-run `init_workspace.py` on your workspace to add any new template files. Existing files are never touched.
+**How do I update?** Update the plugin or package (`npx skills update`, `pi update --extensions`, or `/plugin` in
+Claude Code). Re-running setup on your workspace adds any new template files and never touches existing ones.
 
 ## Contributing
 
-Issues and PRs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). The two non-negotiables: the coach never adds
-words of its own, and no real personal writing in the repo.
+Issues and PRs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

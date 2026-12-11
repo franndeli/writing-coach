@@ -1,5 +1,5 @@
-"""Keep the worked example honest: it must pass the same checks the coach enforces."""
 import io
+import re
 import sys
 import unittest
 from contextlib import redirect_stdout
@@ -11,32 +11,42 @@ import check_words as cw  # noqa: E402
 
 ALEX = ROOT / "examples" / "alex"
 DRAFT = ALEX / "drafts" / "meetings-tax"
-ENTRIES = sorted((ALEX / "journal" / "2026").glob("*.md"))
+PLATFORMS = ("linkedin", "x")
 
 
-def check(*argv):
+def check(post: Path) -> tuple[int, str]:
     with redirect_stdout(io.StringIO()) as out:
-        code = cw.main([str(a) for a in argv])
+        code = cw.main([str(post)])
     return code, out.getvalue()
 
 
+def without_markers(text: str) -> str:
+    return text.replace("{+", "").replace("+}", "")
+
+
+def body(sample: Path) -> str:
+    return re.sub(r"\A---\n.*?\n---\n\n", "", sample.read_text(encoding="utf-8"), flags=re.DOTALL)
+
+
 class ExampleTest(unittest.TestCase):
-    def test_final_uses_only_alexs_words(self):
-        code, out = check(DRAFT / "final-linkedin.md")
-        self.assertEqual(code, 0, out)
+    def test_REQ_002_posts_mark_every_added_word(self):
+        for platform in PLATFORMS:
+            code, out = check(DRAFT / f"post-{platform}.md")
+            self.assertEqual(code, 0, out)
+            self.assertIn("Added by the coach", out)
 
-    def test_raw_is_verbatim_from_journal(self):
-        args = [DRAFT / "raw.md", "--sources-only"]
-        for e in ENTRIES:
-            args += ["--source", e]
-        code, out = check(*args)
-        self.assertEqual(code, 0, out)
+    def test_final_is_the_post_without_markers(self):
+        for platform in PLATFORMS:
+            post = (DRAFT / f"post-{platform}.md").read_text(encoding="utf-8")
+            self.assertEqual((DRAFT / f"final-{platform}.md").read_text(encoding="utf-8"), without_markers(post))
 
-    def test_structure_text_only_flags_the_gap(self):
-        code, out = check(DRAFT / "structure-linkedin.md", "--section", "Text")
-        self.assertEqual(code, 1)
-        self.assertIn("0 of", out)
-        self.assertIn("unfilled [GAP", out)
+    def test_approved_finals_became_samples(self):
+        for platform in PLATFORMS:
+            sample = ALEX / "samples" / platform / "2026-03-10-meetings-tax.md"
+            self.assertEqual(body(sample), (DRAFT / f"final-{platform}.md").read_text(encoding="utf-8"))
+
+    def test_x_post_fits_one_post(self):
+        self.assertLessEqual(len((DRAFT / "final-x.md").read_text(encoding="utf-8").strip()), 280)
 
     def test_example_is_fictional_and_marked(self):
         self.assertTrue((ALEX / ".writing-coach").exists())

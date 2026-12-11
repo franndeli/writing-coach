@@ -6,6 +6,6 @@
 
 - [ ] `python3 -m unittest discover -s tests` passes
 - [ ] No real personal writing anywhere in this PR
-- [ ] The coach still never adds words of its own
+- [ ] Every coach-added word is still marked, and no facts are invented
 - [ ] `prompts/` and `commands/` stay in sync (if touched)
-- [ ] `CHANGELOG.md` updated, and `goal-and-requirements.md` too if a principle or capability changed
+- [ ] `CHANGELOG.md` updated, and `goal-and-requirements.md` too if a requirement changed

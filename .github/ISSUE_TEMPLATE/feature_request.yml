@@ -17,5 +17,5 @@ body:
     attributes:
       label: Core rule
       options:
-        - label: This keeps "the words are always the writer's" intact.
+        - label: This keeps every coach-added word marked, and invents no facts.
           required: true

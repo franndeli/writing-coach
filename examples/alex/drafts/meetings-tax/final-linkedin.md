@@ -14,4 +14,4 @@ We didn't stop talking. We stopped reading status out loud to each other.
 
 The fix isn't fewer meetings, it's meetings that only do what writing can't. Arguing. Deciding. Feeling the room.
 
-Cancel the status part of one meeting. Just one. See what is left.
+Try it with one meeting. See what is left.
