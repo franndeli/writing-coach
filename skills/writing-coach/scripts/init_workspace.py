@@ -7,50 +7,86 @@ import subprocess
 import sys
 from pathlib import Path
 
-TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "workspace"
+from inputs import InputError, utf8_stdout
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+TEMPLATE = SKILL_DIR / "assets" / "workspace"
 
 
-def is_redundant_gitkeep(src: Path, dst: Path) -> bool:
-    return src.name == ".gitkeep" and dst.parent.exists() and any(dst.parent.iterdir())
+def tool_root(skill_dir: Path) -> Path:
+    checkout = skill_dir.parents[1]
+    is_checkout = (checkout / ".claude-plugin" / "plugin.json").is_file() and checkout / "skills" / skill_dir.name == skill_dir
+    return checkout if is_checkout else skill_dir
 
 
-def init_workspace(target: Path, template: Path = TEMPLATE, git: bool = True) -> tuple[list[Path], list[Path]]:
+def refuse_inside_tool(target: Path, skill_dir: Path) -> None:
+    root = tool_root(skill_dir.resolve())
+    if target == root or root in target.parents:
+        raise InputError(f"{target} is inside the public tool ({root}); the workspace must live elsewhere, e.g. ~/writing")
+
+
+def template_files(template: Path) -> list[Path]:
+    return sorted(p.relative_to(template) for p in template.rglob("*") if p.is_file())
+
+
+def blocking_paths(target: Path, files: list[Path]) -> list[Path]:
+    blocked = set()
+    for rel in files:
+        path = target / rel
+        for folder in (target, *reversed(list(path.parents)[: len(rel.parts) - 1])):
+            if folder.exists() and not folder.is_dir():
+                blocked.add(folder)
+        if path.is_dir():
+            blocked.add(path)
+    return sorted(blocked)
+
+
+def is_redundant_gitkeep(rel: Path, dst: Path) -> bool:
+    return rel.name == ".gitkeep" and dst.parent.is_dir() and any(dst.parent.iterdir())
+
+
+def git_init(target: Path, git: str) -> None:
+    if (target / ".git").exists():
+        return
+    result = subprocess.run([git, "init", "-q", "-b", "main"], cwd=target, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise InputError(f"git init failed in {target}: {result.stderr.strip() or result.returncode}")
+
+
+def init_workspace(target: Path, skill_dir: Path = SKILL_DIR) -> tuple[list[Path], list[Path]]:
     target = target.expanduser().resolve()
-    if template.resolve() == target or template.resolve() in target.parents:
-        raise ValueError("refusing to create a workspace inside the skill's own directory")
+    refuse_inside_tool(target, skill_dir)
+    git = shutil.which("git")
+    if git is None:
+        raise InputError("git is not installed; the workspace needs it to keep its history")
+    template = skill_dir / "assets" / "workspace"
+    files = template_files(template)
+    blocked = blocking_paths(target, files)
+    if blocked:
+        raise InputError("these paths are in the way and are not folders: " + ", ".join(str(p) for p in blocked))
     added: list[Path] = []
     skipped: list[Path] = []
-    for src in sorted(p for p in template.rglob("*") if p.is_file()):
-        rel = src.relative_to(template)
+    for rel in files:
         dst = target / rel
         if dst.exists():
             skipped.append(rel)
-        elif not is_redundant_gitkeep(src, dst):
+        elif not is_redundant_gitkeep(rel, dst):
             dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
+            shutil.copy2(template / rel, dst)
             added.append(rel)
-    if git and not (target / ".git").exists() and shutil.which("git"):
-        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=target, check=False)
+    git_init(target, git)
     return added, skipped
-
-
-def _utf8_stdout() -> None:
-    for stream in (sys.stdout, sys.stderr):
-        try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
-        except (AttributeError, ValueError):
-            pass
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Create or complete a private writing-coach workspace. Never overwrites a file.")
     ap.add_argument("dir", nargs="?", default="~/writing", help="workspace folder (default ~/writing)")
     args = ap.parse_args(argv)
-    _utf8_stdout()
+    utf8_stdout()
     target = Path(args.dir).expanduser()
     try:
         added, skipped = init_workspace(target)
-    except ValueError as e:
+    except (InputError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     print(f"Workspace: {target.resolve()}")
