@@ -12,6 +12,24 @@ def read(p):
     return (ROOT / p).read_text(encoding="utf-8")
 
 
+PLAIN_SCALAR_FORBIDDEN_START = tuple("[]{}&*!|>'\"%@`#,?:-")
+
+
+def yaml_string(value):
+    if value.startswith('"'):
+        parsed = json.loads(value)
+        assert isinstance(parsed, str), value
+        return parsed
+    assert value and not value.startswith(PLAIN_SCALAR_FORBIDDEN_START), f"unsafe plain YAML scalar: {value!r}"
+    assert ": " not in value and " #" not in value, f"unsafe plain YAML scalar: {value!r}"
+    return value
+
+
+def frontmatter_fields(text):
+    lines = frontmatter(text).splitlines()
+    return dict(line.split(": ", 1) if ": " in line else (line.rstrip(":"), "") for line in lines)
+
+
 def frontmatter(text):
     m = re.match(r"\A---\n(.*?)\n---\n", text, re.DOTALL)
     assert m, "missing frontmatter"
@@ -47,6 +65,15 @@ class MetadataTest(unittest.TestCase):
         prompts = sorted(p.name for p in (ROOT / "prompts").glob("*.md"))
         commands = sorted(p.name for p in (ROOT / "commands").glob("*.md"))
         self.assertEqual(prompts, commands)
+
+    def test_command_frontmatter_parses_with_string_hints(self):
+        for folder in ("prompts", "commands"):
+            for p in (ROOT / folder).glob("*.md"):
+                fields = frontmatter_fields(p.read_text(encoding="utf-8"))
+                self.assertEqual(set(fields), {"description", "argument-hint"}, p)
+                self.assertTrue(fields["argument-hint"].startswith('"'), f"{p}: quote argument-hint")
+                for value in fields.values():
+                    yaml_string(value)
 
     def test_commands_name_existing_workflows(self):
         skill = read("skills/writing-coach/SKILL.md")

@@ -7,88 +7,67 @@ status: active
 
 # Writing Coach
 
-An open-source AI coach that restructures a writer's ideas into stronger LinkedIn posts and blog articles. It changes the structure, never the words. It also keeps a voice-dictated journal and mines it critically for post ideas.
-
-## Overview
-
-A portable Agent Skill (Markdown rules and workflows plus dependency-free Python scripts) that works in any
-skills-capable coding agent: Claude Code, Codex, Cursor, Pi, and others. The writer dictates their days and ideas.
-The coach saves them verbatim, rules post ideas in or out against the writer's goals, interviews them, challenges
-weak arguments, and proposes a better *structure* built only from their own sentences. Accepted and rejected
-suggestions refine a written profile of how they write.
+An open-source AI coach that helps a writer write. The writer tells it something, in any language; it gives back a
+post that says it the way they would.
 
 ## Problem
 
-General-purpose AI rewriting makes posts sound like AI. Writers want help with what to post, what to lead with,
-what to cut, and where the logic is thin, while every published word stays theirs. Good material also sits unused
-in daily experience because nobody records it or checks it against what the writer actually wants to say.
+A writer with something to say wants it ordered and finished for LinkedIn, X or a blog, in their own voice and in
+the language they publish in, often not the language they think in. General-purpose AI rewriting embellishes,
+sounds like AI, and slips in things that never happened.
 
-## Principles
+## What it does
 
-- **The words are always the writer's.** The coach can reorder, cut, split, merge, and promote their sentences,
-  and it can use a small whitelist of grammatical glue. Anything else becomes a `[GAP: …]` question. `check_words.py`
-  verifies this mechanically. It is not left to the model's discipline.
-- **The tool is public, the workspace is private.** The repo holds only the skill. Each writer's data (style, goals,
-  samples, drafts, feedback, journal) lives in a separate private workspace that the tool never commits or publishes.
-  A test keeps the bundled workspace template free of personal content.
-- **Style is separate from coaching.** `STYLE.md` describes how the writer writes. The skill's `rules.md` (plus personal
-  overrides in the workspace `AGENTS.md`) describes how the coach behaves. Either can change without touching the other.
-- **Style is descriptive, not prescriptive.** The profile records how the writer writes, including phrases they'd
-  never use. All samples count equally; older posts still represent the writer.
-- **Post feedback ≠ preference.** Every feedback entry is scoped `post` or `preference`. Something only becomes a
-  `STYLE.md` rule after 3 consistent decisions or an explicit "always/never", and only through an approved diff.
-- **A critical filter, not an idea machine.** The journal is captured silently. Only when the writer asks does the
-  review rule candidates IN (strict criteria, ~3 at most) or OUT. "Nothing worth posting" is an expected answer, and
-  the coach never pushes to post more.
-- **Raw text is immutable.** The coach never edits a draft's `raw.md` or a journal entry's body. Journal capture is
-  append-only and verbatim, with no cleanup of dictation. Promoted drafts are verified verbatim against the journal.
-- **Compress when capturing, not when searching.** Journal memory is layered: verbatim entries, frontmatter tags,
-  a candidates list of short quotes, and monthly digests the coach writes (internal, never quoted in posts). Reviews
-  read the small layers and open specific entries with text search. No vector database or embeddings: at about 600
-  tokens a day, layered Markdown plus grep holds up, and any future index must be rebuildable from the Markdown.
+- **Write.** The writer dictates or pastes what they want to tell and names the platforms (default: LinkedIn and X).
+  The coach saves the raw text and returns a clean post per platform, in the publishing language the writer set
+  once in their workspace (the coach asks the first time). Under the post it lists what it added and the facts it is missing. The
+  writer says what to change; the coach revises. When the writer approves, the post joins the samples and the coach
+  refreshes `STYLE.md`, saying in one line what changed.
+- **Setup.** Create the writer's private workspace and build `STYLE.md` from their published samples.
 
-## Capabilities
+It writes: a post can be a translation and can carry short additions of the coach's, always listed. It does not
+post anywhere and is not a hosted service. It runs inside an existing coding agent as a portable Agent Skill.
 
-- **Init**: create or complete a private workspace from the template, without ever overwriting existing files.
-- **Doctor**: check workspace health and privacy. It fails when a git remote is a public GitHub repo, and runs after init and before every journal review.
-- **Goals**: interview the writer into `GOALS.md` (why they post, audience, topics they post about and never post about, per-platform cadence).
-- **Capture**: save a dictation verbatim to the day's journal entry, tag its themes, and quietly note candidate quotes.
-- **Review journal**: on request, rule candidates and recurring themes IN or OUT against `GOALS.md`, with verbatim quotes and reasons.
-- **Promote**: turn an IN candidate into a draft whose `raw.md` holds verbatim journal passages.
-- **Bootstrap**: analyze `samples/` and generate `STYLE.md`, citing examples.
-- **Interview**: ask probing questions so that the writer supplies missing material in their own words.
-- **Restructure**: propose a LinkedIn or blog structure from the writer's words, with `[GAP]`s.
-- **Challenge**: critique arguments and structure, explaining each suggestion.
-- **Verify**: `check_words.py` flags any word sequence the writer didn't write.
-- **Learn**: log accept/reject decisions with scope, and propose `STYLE.md` updates from accumulated preferences.
-- **Publish**: copy approved finals into `samples/` as new style evidence.
-- **Worked example**: `examples/alex/`, a fictional writer covering the whole loop, kept honest by tests that run the same checks the coach enforces.
+## Requirements
 
-## Non-Goals
+**REQ-001** The writer's raw text is saved byte for byte and never edited. Later material from the writer is
+appended beside it, also byte for byte.
+Example: given a dictation with typos, curly quotes and accents, when it is saved and two answers are added later,
+then `raw.md` still matches the dictation byte for byte, `answers.md` holds both answers verbatim, and saving
+another dictation under the same draft name is refused.
 
-- No ghost-writing: the coach never produces publishable prose of its own.
-- No auto-posting to LinkedIn or a blog.
-- No standalone app, orchestration framework, or fine-tuning. It runs inside existing coding agents.
-- No hosted service: nothing leaves the writer's machine except what their chosen model provider reads.
+**REQ-002** The post is faithful to what the writer said: in their language it is their sentences, reordered and
+cut; in another language it is a plain, faithful translation in their voice. Everything the coach added that has
+no counterpart in their material is listed under the post, or "nothing". This rests on the coach's judgement; no
+script checks it.
+Example: given a dictation in Spanish and English samples, when the coach writes the LinkedIn post, then the post
+is in English with no marks in it, and under it reads "Added by me: nothing." or the list of additions.
 
-## Tech Notes
+**REQ-003** The coach never invents an event, failure, result, number or name. It writes the post without the
+missing fact and asks for it under the post. No script catches an invented fact; this rests on the coach and on
+the "Added by me" list.
+Example: given a story with no outcome, when the coach writes the post, then the outcome is absent and "I'm
+missing: what happened next?" is under it.
 
-- **Distribution**: `skills/writing-coach/` follows the Agent Skills format (`SKILL.md` router, `references/`,
-  `scripts/`, `assets/workspace/`). Install paths:
-  - `npx skills add franndeli/writing-coach` (any agent);
-  - the Claude Code plugin: the repo root is both the plugin and its own marketplace (`.claude-plugin/`, source `./`), and `commands/` use `$ARGUMENTS`;
-  - `pi install git:github.com/franndeli/writing-coach`, which loads `prompts/` through the `pi` key in `package.json`;
-  - a manual copy.
-  Both command sets only point at skill workflows, and a test keeps them in sync. One version string lives in
-  package.json, plugin.json, the SKILL.md `metadata.version` and the CHANGELOG, also enforced by a test.
-- **Workspace**: found by its `.writing-coach` marker. Its `AGENTS.md` (plus a `CLAUDE.md` that imports it) tells
-  any agent to load the skill. Created by `scripts/init_workspace.py`, default `~/writing`, local git.
-- **Scripts**: Python 3.9+ with no dependencies, on macOS, Linux and Windows (CI covers all three). `check_words.py` (verbatim-run plus clause
-  matching, glue whitelist, `allow.txt`, `--section`, `--sources-only`), `journal.py` (append-only `add`, `tag`, `themes`,
-  `candidates`), `init_workspace.py`, and `doctor.py` (GitHub visibility via the unauthenticated API: 200 means public, 404 means private or missing).
-  Scripts force UTF-8 output, accept a BOM, and write LF.
-- **Capture goes through a file**: the agent writes the dictation with its own file-write tool, then runs `journal.py add --file
-  <tmp> --delete`. This keeps the text exact on every OS. Heredocs were rejected because they break in PowerShell and when a
-  dictation contains the delimiter line. Pi slash commands never take a dictation as an argument, because Pi's shell-like
-  argument parsing would strip quotes and apostrophes. Claude Code passes `$ARGUMENTS` through unparsed, so inline dictation works there.
-- MIT licensed. Tests: `python3 -m unittest discover -s tests`. Contributor rules are in CONTRIBUTING.md.
+**REQ-004** Setup never overwrites a file that already exists in the workspace, including samples. `STYLE.md`
+changes only through the style refresh, which runs after a new sample is saved.
+Example: given a workspace with a filled `STYLE.md` and a sample at a given path, when Setup runs again and imports
+a different post under that name, then `STYLE.md` and the existing sample are unchanged byte for byte and the new
+post is saved under a new name.
+
+**REQ-005** The tool is public and the writer's workspace is private: the workspace can never be created inside
+the tool, no writer content is committed to the tool's repository, and Setup leaves the workspace a local git
+repository with no remote.
+Example: given Setup pointed at the tool's own folder, when it runs, then it refuses without writing anything; given
+a fresh folder, then the workspace has its own git repository and no remote.
+
+## Decisions
+
+- Only two things are mechanical: the raw text is saved by a script that cannot replace it, and X posts over 280
+  characters fail a length check. Faithfulness, the "Added by me" list and the absence of invented facts are the
+  coach's judgement. A word-by-word checker and a digits check were dropped: neither works across languages or
+  between spelled and written numbers, and the digits check blocked numbers the writer did say.
+- Setup commits exactly the files it created, and each workflow commits only the files it wrote, so the writer's
+  own uncommitted work is never swept into a commit.
+- `STYLE.md` describes how the writer writes, with quotes from their samples. Approved posts become samples, so the
+  profile follows the writer. The workspace's git history is the record of how it changed.

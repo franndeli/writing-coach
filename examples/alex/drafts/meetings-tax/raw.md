@@ -1,8 +1,1 @@
-<!-- from journal/2026/2026-03-02.md -->
-ok so today's thing. we had the weekly sync and I counted, eleven people in the room for forty five minutes and like two decisions. two. and honestly nobody's fault, it's the format. I keep thinking we are paying a meeting tax that nobody approved. anyway also the new hire Priya shipped her first PR, that was nice
-
-<!-- from journal/2026/2026-03-05.md -->
-tired. tried something, I cancelled the status part of the sync and asked everyone to write a three line update in the channel before monday. people were suspicious. Marco said it feels like we stopped talking. fair point actually. but the meeting went from forty five minutes to fifteen and we spent the fifteen on the one hard problem
-
-<!-- from journal/2026/2026-03-09.md -->
-random thought on the bike, the meeting tax is real but the fix isn't fewer meetings, it's meetings that only do what writing can't. arguing. deciding. feeling the room. also need to book the dentist
+vale, lo de hoy. teníamos la reunión semanal y conté, 11 personas en la sala durante 45 minutos y como dos decisiones. dos. y la verdad no es culpa de nadie, es el formato. no dejo de pensar que estamos pagando un impuesto de reuniones que nadie aprobó. así que probé algo, cancelé la parte de estado de la reunión y pedí a todos que escribieran una actualización de tres líneas en el canal antes del lunes. la gente desconfiaba. Marco dijo que parece que hemos dejado de hablar. tiene razón, la verdad. pero la reunión pasó de 45 minutos a 15 y dedicamos esos 15 al único problema difícil. lo que pienso es que la solución no es tener menos reuniones, es tener reuniones que solo hagan lo que la escritura no puede. discutir. decidir. sentir el ambiente. ah y tengo que pedir cita en el dentista

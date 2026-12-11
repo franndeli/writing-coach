@@ -1,75 +1,110 @@
 #!/usr/bin/env python3
-"""Create (or complete) a private writing-coach workspace.
-
-Usage:
-    python3 init_workspace.py [DIR]      # default: ~/writing
-
-Copies the workspace template into DIR. Existing files are never overwritten: missing ones are added, so the
-script is safe to re-run on a workspace that already has data (e.g. to pick up new template files after an update).
-Runs `git init` if DIR isn't a git repo yet. The workspace is meant to stay private.
-"""
 from __future__ import annotations
 
+import argparse
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "workspace"
+from inputs import InputError, utf8_stdout
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+TEMPLATE = SKILL_DIR / "assets" / "workspace"
 
 
-def init_workspace(target: Path, template: Path = TEMPLATE, git: bool = True) -> tuple[list[Path], list[Path]]:
-    """Copy missing template files into target. Returns (added, skipped) relative paths."""
+def tool_root(skill_dir: Path) -> Path:
+    checkout = skill_dir.parents[1]
+    is_checkout = (checkout / ".claude-plugin" / "plugin.json").is_file() and checkout / "skills" / skill_dir.name == skill_dir
+    return checkout if is_checkout else skill_dir
+
+
+def refuse_inside_tool(target: Path, skill_dir: Path) -> None:
+    root = tool_root(skill_dir.resolve())
+    if target == root or root in target.parents:
+        raise InputError(f"{target} is inside the public tool ({root}); the workspace must live elsewhere, e.g. ~/writing")
+
+
+def template_files(template: Path) -> list[Path]:
+    return sorted(p.relative_to(template) for p in template.rglob("*") if p.is_file())
+
+
+def blocking_paths(target: Path, files: list[Path]) -> list[Path]:
+    blocked = set()
+    for rel in files:
+        path = target / rel
+        for folder in (target, *reversed(list(path.parents)[: len(rel.parts) - 1])):
+            if folder.exists() and not folder.is_dir():
+                blocked.add(folder)
+        if path.is_dir():
+            blocked.add(path)
+    return sorted(blocked)
+
+
+def is_redundant_gitkeep(rel: Path, dst: Path) -> bool:
+    return rel.name == ".gitkeep" and dst.parent.is_dir() and any(dst.parent.iterdir())
+
+
+def run_git(git: str, target: Path, *args: str) -> None:
+    result = subprocess.run([git, *args], cwd=target, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise InputError(f"git {args[0]} failed in {target}: {result.stderr.strip() or result.returncode}")
+
+
+def git_init(target: Path, git: str) -> None:
+    if not (target / ".git").exists():
+        run_git(git, target, "init", "-q", "-b", "main")
+
+
+def commit_added(target: Path, git: str, added: list[Path]) -> None:
+    if added:
+        paths = [rel.as_posix() for rel in added]
+        run_git(git, target, "add", "--", *paths)
+        run_git(git, target, "commit", "-q", "-m", "setup: add workspace files", "--", *paths)
+
+
+def init_workspace(target: Path, skill_dir: Path = SKILL_DIR) -> tuple[list[Path], list[Path]]:
     target = target.expanduser().resolve()
-    if template.resolve() == target or template.resolve() in target.parents:
-        raise ValueError("refusing to create a workspace inside the skill's own directory")
+    refuse_inside_tool(target, skill_dir)
+    git = shutil.which("git")
+    if git is None:
+        raise InputError("git is not installed; the workspace needs it to keep its history")
+    template = skill_dir / "assets" / "workspace"
+    files = template_files(template)
+    blocked = blocking_paths(target, files)
+    if blocked:
+        raise InputError("these paths are in the way and are not folders: " + ", ".join(str(p) for p in blocked))
     added: list[Path] = []
     skipped: list[Path] = []
-    for src in sorted(template.rglob("*")):
-        if src.is_dir():
-            continue
-        rel = src.relative_to(template)
+    for rel in files:
         dst = target / rel
         if dst.exists():
             skipped.append(rel)
-            continue
-        # A .gitkeep is pointless if the folder already has content.
-        if src.name == ".gitkeep" and dst.parent.exists() and any(dst.parent.iterdir()):
-            continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
-        added.append(rel)
-    if git and not (target / ".git").exists() and shutil.which("git"):
-        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=target, check=False)
+        elif not is_redundant_gitkeep(rel, dst):
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(template / rel, dst)
+            added.append(rel)
+    git_init(target, git)
+    commit_added(target, git, added)
     return added, skipped
 
 
-def _utf8_stdout() -> None:
-    """Windows consoles default to a legacy code page; force UTF-8 so non-ASCII output never crashes."""
-    for stream in (sys.stdout, sys.stderr):
-        try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
-        except (AttributeError, ValueError):
-            pass
-
-
 def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
-    _utf8_stdout()
-    if argv and argv[0] in ("-h", "--help"):
-        print(__doc__)
-        return 0
-    target = Path(argv[0] if argv else "~/writing").expanduser()
+    ap = argparse.ArgumentParser(description="Create or complete a private writing-coach workspace. Never overwrites a file.")
+    ap.add_argument("dir", nargs="?", default="~/writing", help="workspace folder (default ~/writing)")
+    args = ap.parse_args(argv)
+    utf8_stdout()
+    target = Path(args.dir).expanduser()
     try:
         added, skipped = init_workspace(target)
-    except ValueError as e:
+    except (InputError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     print(f"Workspace: {target.resolve()}")
     print(f"  added {len(added)} file(s), kept {len(skipped)} existing file(s) untouched")
     for rel in added:
         print(f"  + {rel}")
-    print("\nKeep this folder private. Next: open your agent here and say 'set up my writing goals'.")
+    print("\nKeep this folder private. Next: add your published posts to samples/ and open your agent here.")
     return 0
 
 

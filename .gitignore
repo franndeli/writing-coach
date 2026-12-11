@@ -8,5 +8,3 @@ __pycache__/
 # Your data lives in your private workspace (e.g. ~/writing), never here.
 skills/writing-coach/assets/workspace/samples/**/*.md
 skills/writing-coach/assets/workspace/drafts/*/
-skills/writing-coach/assets/workspace/feedback/posts/*.md
-skills/writing-coach/assets/workspace/journal/[0-9]*/

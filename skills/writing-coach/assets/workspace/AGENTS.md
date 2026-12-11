@@ -1,11 +1,13 @@
 # Writing workspace
 
-This is a private **writing-coach** workspace. For anything about writing, posts, the journal, goals or style,
-load the `writing-coach` skill and follow its rules. They're in the skill's `references/rules.md`.
+This is a private **writing-coach** workspace. For anything about writing a post or about my style, load the
+`writing-coach` skill and follow it.
 
-The core rule: **the words are always mine.** Restructure, cut and question, but never add words of your own.
+## Publishing language
+
+Not set yet.
 
 ## Personal overrides
 
-<!-- Add your own coaching tweaks here, e.g. "Be blunter.", "Default platform: blog.", "Reply in Spanish."
+<!-- Add your own tweaks here, e.g. "Be blunter.", "Default platforms: LinkedIn only.", "Reply in Spanish."
      They override the skill's defaults. Voice observations belong in STYLE.md, not here. -->

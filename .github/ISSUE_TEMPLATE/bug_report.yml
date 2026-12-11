@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Please don't paste real personal writing** (journal entries, drafts, STYLE.md). Reproduce with invented text instead.
+        **Please don't paste real personal writing** (dictations, drafts, STYLE.md). Reproduce with invented text instead.
   - type: textarea
     id: what
     attributes:
@@ -16,7 +16,7 @@ body:
     id: repro
     attributes:
       label: Steps to reproduce
-      description: Commands you ran or what you asked the agent, plus the output (for example from check_words.py or doctor.py).
+      description: Commands you ran or what you asked the agent, plus the output (for example from check_x_length.py or save.py).
     validations:
       required: true
   - type: dropdown
