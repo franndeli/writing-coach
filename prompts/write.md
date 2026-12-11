@@ -1,5 +1,5 @@
 ---
-description: Turn what you want to tell into a post for LinkedIn, X or a blog (paste your material next)
+description: Turn what you want to tell, in any language, into a post for LinkedIn, X or a blog (paste it next)
 argument-hint: "[linkedin|x|blog ...]"
 ---
 Use the writing-coach skill and follow its **Write** workflow.
