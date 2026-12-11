@@ -1,3 +1,5 @@
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,12 +17,12 @@ class InitWorkspaceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             ws = Path(d) / "writing"
             added, skipped = iw.init_workspace(ws, git=False)
-            for rel in (".writing-coach", "AGENTS.md", "CLAUDE.md", "STYLE.md", "GOALS.md",
-                        "journal/candidates.md", "templates/journal-entry.md", "templates/draft/raw.md"):
+            for rel in (".writing-coach", "AGENTS.md", "CLAUDE.md", "STYLE.md", "drafts/.gitkeep",
+                        "samples/linkedin/.gitkeep", "samples/x/.gitkeep", "samples/blog/.gitkeep"):
                 self.assertTrue((ws / rel).exists(), rel)
             self.assertEqual(skipped, [])
 
-    def test_never_overwrites_existing_data(self):
+    def test_REQ_004_never_overwrites_existing_files(self):
         with tempfile.TemporaryDirectory() as d:
             ws = Path(d)
             (ws / "STYLE.md").write_text("my real style", encoding="utf-8")
@@ -28,30 +30,32 @@ class InitWorkspaceTest(unittest.TestCase):
             (ws / "samples" / "linkedin" / "post.md").write_text("mine", encoding="utf-8")
             added, skipped = iw.init_workspace(ws, git=False)
             self.assertEqual((ws / "STYLE.md").read_text(encoding="utf-8"), "my real style")
+            self.assertEqual((ws / "samples" / "linkedin" / "post.md").read_text(encoding="utf-8"), "mine")
             self.assertIn(Path("STYLE.md"), skipped)
             self.assertFalse((ws / "samples" / "linkedin" / ".gitkeep").exists())
 
-    def test_refuses_inside_skill(self):
+    @unittest.skipUnless(shutil.which("git"), "git not installed")
+    def test_REQ_005_workspace_is_local_git_without_remote(self):
+        with tempfile.TemporaryDirectory() as d:
+            ws = Path(d)
+            iw.init_workspace(ws)
+            remotes = subprocess.run(["git", "remote"], cwd=ws, capture_output=True, text=True, check=True).stdout
+            self.assertTrue((ws / ".git").is_dir())
+            self.assertEqual(remotes.strip(), "")
+
+    def test_REQ_005_refuses_inside_skill(self):
         with self.assertRaises(ValueError):
             iw.init_workspace(TEMPLATE / "x", git=False)
 
 
 class TemplateIsCleanTest(unittest.TestCase):
-    """The public template must never contain anyone's personal writing."""
-
-    def test_no_personal_content(self):
-        for folder in ("samples/linkedin", "samples/blog", "drafts", "feedback/posts", "journal/rollups"):
+    def test_REQ_005_template_holds_no_writing(self):
+        for folder in ("samples/linkedin", "samples/x", "samples/blog", "drafts"):
             names = sorted(p.name for p in (TEMPLATE / folder).iterdir())
             self.assertEqual(names, [".gitkeep"], f"{folder} must only hold .gitkeep, found {names}")
-        journal_files = sorted(p.name for p in (TEMPLATE / "journal").iterdir())
-        self.assertEqual(journal_files, ["candidates.md", "rollups"])
 
-    def test_profiles_are_unfilled(self):
+    def test_REQ_005_style_is_unfilled(self):
         self.assertIn("Not generated yet", (TEMPLATE / "STYLE.md").read_text(encoding="utf-8"))
-        self.assertIn("Not set yet", (TEMPLATE / "GOALS.md").read_text(encoding="utf-8"))
-        prefs = (TEMPLATE / "feedback" / "preferences.md").read_text(encoding="utf-8")
-        table_rows = [l for l in prefs.splitlines() if l.startswith("|") and not l.startswith("|---") and "Key" not in l]
-        self.assertEqual(table_rows, [])
 
 
 if __name__ == "__main__":

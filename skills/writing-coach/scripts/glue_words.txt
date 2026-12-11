@@ -1,6 +1,5 @@
-# Glue words the agent may add when restructuring (one per line, lowercase).
-# Anything not here, and not in my own text, is flagged by tools/check_words.py.
-# Keep this list SHORT. Every word added here is a word the agent can put in my mouth.
+# Connecting words (one per line, lowercase). check_words.py uses them to tell a real run of the writer's
+# words from single words glued together. They are not exempt: a connector the coach adds is still marked.
 
 # English
 a

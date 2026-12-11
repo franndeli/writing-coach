@@ -1,70 +1,41 @@
 #!/usr/bin/env python3
-"""Check that a text uses only my words.
-
-Usage (from your workspace; <skill> is where the writing-coach skill is installed):
-    python3 <skill>/scripts/check_words.py drafts/<slug>/final-linkedin.md [--draft DIR] [--source FILE ...]
-
-The draft directory defaults to the folder that contains the checked file. Text counts as mine if it
-comes from:
-  - raw.md        (everything except HTML comments)
-  - interview.md  (everything except blockquote lines, which are the agent's questions, and headings)
-  - brief.md      (everything except headings)
-  - allow.txt     (phrases I approved; '#' comment lines are ignored)
-  - any extra --source files (with --sources-only, ONLY these, e.g. to check raw.md against journal entries)
-
-A word in the checked text is covered when one of these holds:
-  * it's a glue word (glue_words.txt next to this script, or the workspace's own glue_words.txt);
-  * it sits inside a run of >= MIN_RUN consecutive words that appears verbatim in my text;
-  * it sits inside a shorter verbatim run that has >= 2 non-glue words;
-  * it is (or forms with glue around it) a complete clause of my text, e.g. "Honestly." or "Why?"
-
-Anything else is flagged. Leftover [GAP: ...] markers are flagged too.
-Exit code: 0 when clean, 1 when anything is flagged, 2 on usage errors.
-"""
 from __future__ import annotations
 
 import argparse
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 GLUE_FILE = Path(__file__).resolve().parent / "glue_words.txt"
+WRITER_FILES = ("raw.md", "answers.md")
 MIN_RUN = 3
 
 WORD_RE = re.compile(r"[^\W_]+(?:'[^\W_]+)*", re.UNICODE)
-# Clause boundaries: sentence and clause punctuation, plus line breaks.
 CLAUSE_SPLIT_RE = re.compile(r"[.!?;:,()\[\]\"“”«»—–…\n]+")
-GAP_RE = re.compile(r"\[GAP\b[^\]]*\]", re.IGNORECASE)
+ADDED_RE = re.compile(r"\{\+(.*?)\+\}")
+ASK_RE = re.compile(r"\[ASK\b[^\]]*\]", re.IGNORECASE)
+DIGIT_RE = re.compile(r"\d")
 
 
 def load_glue(path: Path = GLUE_FILE) -> set[str]:
-    if not path.exists():
-        return set()
-    words = set()
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
-        line = line.strip().lower()
-        if line and not line.startswith("#"):
-            words.add(line)
-    return words
+    lines = (line.strip().lower() for line in path.read_text(encoding="utf-8-sig").splitlines())
+    return {line for line in lines if line and not line.startswith("#")}
 
 
 def normalize(text: str) -> str:
-    text = text.replace("’", "'").replace("‘", "'").replace("`", "'")
-    return text.lower()
+    return text.replace("’", "'").replace("‘", "'").replace("`", "'").lower()
 
 
 def strip_markdown(text: str) -> str:
-    """Remove non-prose markdown: frontmatter, comments, links, images, URLs, emphasis markers."""
     text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.DOTALL)
     text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"https?://\S+", "", text)
-    text = re.sub(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+", "\n", text)  # list markers start a new clause
-    text = re.sub(r"(?m)^\s*#{1,6}\s*", "\n", text)  # heading markers
-    text = re.sub(r"[*_~]+", " ", text)  # emphasis
-    return text
+    text = re.sub(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+", "\n", text)
+    text = re.sub(r"(?m)^\s*#{1,6}\s*", "\n", text)
+    return re.sub(r"[*_~]+", " ", text)
 
 
 def words(text: str) -> list[str]:
@@ -72,61 +43,22 @@ def words(text: str) -> list[str]:
 
 
 def clauses(text: str) -> list[list[str]]:
-    out = []
-    for chunk in CLAUSE_SPLIT_RE.split(normalize(text)):
-        ws = WORD_RE.findall(chunk)
-        if ws:
-            out.append(ws)
-    return out
+    chunks = (WORD_RE.findall(chunk) for chunk in CLAUSE_SPLIT_RE.split(normalize(text)))
+    return [chunk for chunk in chunks if chunk]
 
 
-def _source_text(path: Path, kind: str) -> str:
-    text = path.read_text(encoding="utf-8-sig")
-    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
-    lines = text.splitlines()
-    if kind == "interview":
-        lines = [l for l in lines if not l.lstrip().startswith(">") and not l.lstrip().startswith("#")]
-    elif kind == "brief":
-        lines = [l for l in lines if not l.lstrip().startswith("#")]
-    elif kind == "allow":
-        lines = [l for l in lines if not l.lstrip().startswith("#")]
-    return strip_markdown("\n".join(lines))
-
-
-def collect_sources(draft_dir: Path | None, extra: list[Path]) -> list[str]:
-    texts = []
-    if draft_dir is not None:
-        for name, kind in (("raw.md", "raw"), ("interview.md", "interview"), ("brief.md", "brief"), ("allow.txt", "allow")):
-            p = draft_dir / name
-            if p.exists():
-                texts.append(_source_text(p, kind))
-    for p in extra:
-        texts.append(_source_text(p, "raw"))
-    return texts
+def writer_texts(draft_dir: Path) -> list[str]:
+    paths = (draft_dir / name for name in WRITER_FILES)
+    return [strip_markdown(p.read_text(encoding="utf-8-sig")) for p in paths if p.exists()]
 
 
 @dataclass
 class Source:
-    stream: str  # " w1 w2 ... " with paragraph separators, for verbatim-run lookup
+    stream: str
     clause_cores: set[tuple[str, ...]]
 
     def contains(self, seq: list[str]) -> bool:
         return (" " + " ".join(seq) + " ") in self.stream
-
-
-def build_source(texts: list[str], glue: set[str]) -> Source:
-    parts = []
-    cores: set[tuple[str, ...]] = set()
-    for t in texts:
-        for para in re.split(r"\n\s*\n", t):
-            ws = words(para)
-            if ws:
-                parts.append(" ".join(ws))
-        for c in clauses(t):
-            core = _core(c, glue)
-            if core:
-                cores.add(tuple(core))
-    return Source(stream=" " + " ¶ ".join(parts) + " ", clause_cores=cores)
 
 
 def _core(seq: list[str], glue: set[str]) -> list[str]:
@@ -138,79 +70,92 @@ def _core(seq: list[str], glue: set[str]) -> list[str]:
     return seq[i:j]
 
 
-def check_clause(clause: list[str], src: Source, glue: set[str], min_run: int = MIN_RUN) -> list[bool]:
-    n = len(clause)
-    covered = [w in glue for w in clause]
-    for i in range(n):
-        for j in range(i + 1, n + 1):
+def build_source(texts: list[str], glue: set[str]) -> Source:
+    paragraphs = [" ".join(words(p)) for t in texts for p in re.split(r"\n\s*\n", t)]
+    cores = {tuple(_core(c, glue)) for t in texts for c in clauses(t)}
+    cores.discard(())
+    return Source(stream=" " + " ¶ ".join(p for p in paragraphs if p) + " ", clause_cores=cores)
+
+
+def covered_words(clause: list[str], src: Source, glue: set[str]) -> list[bool]:
+    covered = [False] * len(clause)
+    for i in range(len(clause)):
+        for j in range(i + 1, len(clause) + 1):
             span = clause[i:j]
             if not src.contains(span):
-                break  # longer spans from i can't match either
+                break
             non_glue = sum(1 for w in span if w not in glue)
             core = tuple(_core(span, glue))
-            if len(span) >= min_run or non_glue >= 2 or (core and core in src.clause_cores):
+            if len(span) >= MIN_RUN or non_glue >= 2 or (core and core in src.clause_cores):
                 for k in range(i, j):
                     covered[k] = True
     return covered
 
 
+def unmarked_spans(line: str, src: Source, glue: set[str]) -> list[str]:
+    spans: list[str] = []
+    for clause in clauses(strip_markdown(line)):
+        run: list[str] = []
+        for word, ok in zip(clause, covered_words(clause, src, glue)):
+            if ok and run:
+                spans.append(" ".join(run))
+                run = []
+            elif not ok:
+                run.append(word)
+        if run:
+            spans.append(" ".join(run))
+    return spans
+
+
 @dataclass
-class Finding:
-    line_no: int
-    line: str
-    flagged: list[str]
+class Report:
+    added: list[tuple[int, str]] = field(default_factory=list)
+    numbers: list[tuple[int, str]] = field(default_factory=list)
+    questions: list[tuple[int, str]] = field(default_factory=list)
+    unmarked: list[tuple[int, str]] = field(default_factory=list)
+
+    @property
+    def ready(self) -> bool:
+        return not (self.numbers or self.questions or self.unmarked)
 
 
-def check_text(text: str, src: Source, glue: set[str], min_run: int = MIN_RUN) -> tuple[list[Finding], int, int]:
-    findings: list[Finding] = []
-    total = flagged_total = 0
-    body = re.sub(r"\A---\n.*?\n---\n", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.DOTALL)
-    body = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), body, flags=re.DOTALL)
-    for line_no, raw_line in enumerate(body.splitlines(), start=1):
-        flagged: list[str] = []
-        for gap in GAP_RE.findall(raw_line):
-            flagged.append(f"unfilled {gap}")
-        line = GAP_RE.sub(" ", raw_line)
-        for clause in clauses(strip_markdown(line)):
-            cov = check_clause(clause, src, glue, min_run)
-            total += len(clause)
-            run: list[str] = []
-            for w, ok in zip(clause, cov):
-                if ok:
-                    if run:
-                        flagged.append(" ".join(run))
-                        run = []
-                else:
-                    run.append(w)
-                    flagged_total += 1
-            if run:
-                flagged.append(" ".join(run))
-        if flagged:
-            findings.append(Finding(line_no, raw_line.strip(), flagged))
-    return findings, total, flagged_total
+def blank_preserving_lines(pattern: str, text: str) -> str:
+    return re.sub(pattern, lambda m: "\n" * m.group(0).count("\n"), text, flags=re.DOTALL)
 
 
-def extract_section(text: str, heading: str) -> str | None:
-    """Return the body of the markdown section titled `heading`, with other lines blanked so line numbers stay."""
-    lines = text.splitlines()
-    out = [""] * len(lines)
-    level = None
-    found = False
-    for i, line in enumerate(lines):
-        m = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
-        if m and level is not None and len(m.group(1)) <= level:
-            level = None
-        if m and m.group(2).strip().lower() == heading.strip().lower():
-            level = len(m.group(1))
-            found = True
-            continue
-        if level is not None:
-            out[i] = line
-    return "\n".join(out) if found else None
+def check_post(text: str, src: Source, glue: set[str]) -> Report:
+    report = Report()
+    body = blank_preserving_lines(r"\A---\n.*?\n---\n", text)
+    body = blank_preserving_lines(r"<!--.*?-->", body)
+    for line_no, line in enumerate(body.splitlines(), start=1):
+        for added in ADDED_RE.findall(line):
+            report.added.append((line_no, added.strip()))
+            if DIGIT_RE.search(added):
+                report.numbers.append((line_no, added.strip()))
+        report.questions += [(line_no, ask) for ask in ASK_RE.findall(line)]
+        writer_line = ASK_RE.sub(" ", ADDED_RE.sub(" ", line))
+        report.unmarked += [(line_no, span) for span in unmarked_spans(writer_line, src, glue)]
+    return report
+
+
+def print_section(title: str, items: list[tuple[int, str]]) -> None:
+    if not items:
+        return
+    print(f"\n{title} ({len(items)}):")
+    for line_no, text in items:
+        print(f"  line {line_no}: {text}")
+
+
+def print_report(post: Path, report: Report) -> None:
+    print(post)
+    print_section("Added by the coach", report.added)
+    print_section("Numbers the coach added (not allowed, ask the writer)", report.numbers)
+    print_section("Open questions for the writer", report.questions)
+    print_section("Not marked and not the writer's (mark them or remove them)", report.unmarked)
+    print("\n✅ Ready for review: every unmarked word is the writer's." if report.ready else "\n⚠️  Not ready.")
 
 
 def _utf8_stdout() -> None:
-    """Windows consoles default to a legacy code page; force UTF-8 so non-ASCII output never crashes."""
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
@@ -219,49 +164,21 @@ def _utf8_stdout() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Verify a text uses only my words.")
-    ap.add_argument("file", type=Path, help="text to check, e.g. drafts/<slug>/final-linkedin.md")
-    ap.add_argument("--draft", type=Path, help="draft dir with raw.md etc. (default: the file's folder)")
-    ap.add_argument("--source", type=Path, action="append", default=[], help="extra source file(s) of my words")
-    ap.add_argument("--sources-only", action="store_true", help="ignore the draft folder; use only --source files (e.g. to verify raw.md against the journal)")
-    ap.add_argument("--glue", type=Path, help="glue-word list (default: ./glue_words.txt if present, else the bundled one)")
-    ap.add_argument("--section", help="only check the markdown section with this heading, e.g. Text")
-    ap.add_argument("--min-run", type=int, default=MIN_RUN, help=f"verbatim run length that always counts (default {MIN_RUN})")
+    ap = argparse.ArgumentParser(description="List every word in a post that is not the writer's.")
+    ap.add_argument("post", type=Path, help="post to check, e.g. drafts/<slug>/post-linkedin.md")
     args = ap.parse_args(argv)
     _utf8_stdout()
-
-    if not args.file.exists():
-        print(f"error: {args.file} not found", file=sys.stderr)
+    draft_dir = args.post.parent
+    if not args.post.exists():
+        print(f"error: {args.post} not found", file=sys.stderr)
         return 2
-    draft_dir = None if args.sources_only else (args.draft or args.file.parent)
-    if args.sources_only and not args.source:
-        print("error: --sources-only needs at least one --source", file=sys.stderr)
+    if not (draft_dir / "raw.md").exists():
+        print(f"error: no raw.md in {draft_dir}", file=sys.stderr)
         return 2
-    if draft_dir is not None and not (draft_dir / "raw.md").exists() and not args.source:
-        print(f"error: no raw.md in {draft_dir} and no --source given", file=sys.stderr)
-        return 2
-
-    glue_file = args.glue or (Path("glue_words.txt") if Path("glue_words.txt").exists() else GLUE_FILE)
-    glue = load_glue(glue_file)
-    src = build_source(collect_sources(draft_dir, args.source), glue)
-    text = args.file.read_text(encoding="utf-8-sig")
-    if args.section:
-        text = extract_section(text, args.section)
-        if text is None:
-            print(f"error: no '{args.section}' section in {args.file}", file=sys.stderr)
-            return 2
-    findings, total, flagged = check_text(text, src, glue, args.min_run)
-
-    if not findings:
-        print(f"✅ {args.file}: all {total} words are yours.")
-        return 0
-    print(f"⚠️  {args.file}: {flagged} of {total} words not found in your text.\n")
-    for f in findings:
-        print(f"  line {f.line_no}: {f.line}")
-        for span in f.flagged:
-            print(f"      ✗ {span}")
-    print("\nIf a flagged span is yours (e.g. an approved grammar fix), add it to allow.txt in the draft folder.")
-    return 1
+    glue = load_glue()
+    report = check_post(args.post.read_text(encoding="utf-8-sig"), build_source(writer_texts(draft_dir), glue), glue)
+    print_report(args.post, report)
+    return 0 if report.ready else 1
 
 
 if __name__ == "__main__":

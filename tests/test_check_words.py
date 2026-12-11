@@ -1,6 +1,8 @@
+import io
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "skills" / "writing-coach" / "scripts"))
@@ -16,108 +18,108 @@ Why? Because deep work dies in fragments.
 """
 
 
-def run(final, *sources):
+def check(post, *sources):
     src = cw.build_source([cw.strip_markdown(s) for s in (sources or (RAW,))], GLUE)
-    findings, total, flagged = cw.check_text(final, src, GLUE)
-    return findings, flagged
+    return cw.check_post(post, src, GLUE)
 
 
-class CheckWordsTest(unittest.TestCase):
+def unmarked(post, *sources):
+    return [span for _, span in check(post, *sources).unmarked]
+
+
+def run_cli(draft: Path, post: str, answers: str = "") -> tuple[int, str]:
+    (draft / "raw.md").write_text(RAW, encoding="utf-8")
+    if answers:
+        (draft / "answers.md").write_text(answers, encoding="utf-8")
+    (draft / "post-linkedin.md").write_text(post, encoding="utf-8")
+    with redirect_stdout(io.StringIO()) as out:
+        code = cw.main([str(draft / "post-linkedin.md")])
+    return code, out.getvalue()
+
+
+class WriterWordsTest(unittest.TestCase):
     def test_reordered_sentences_pass(self):
-        final = "Deep work dies in fragments.\n\nThe real cost is context switching, not the hour itself."
-        findings, flagged = run(final)
-        self.assertEqual(flagged, 0, findings)
-
-    def test_merge_with_glue_passes(self):
-        final = "Most managers think meetings are productive, but they are not."
-        self.assertEqual(run(final)[1], 0)
+        post = "Deep work dies in fragments.\n\nThe real cost is context switching, not the hour itself."
+        self.assertEqual(unmarked(post), [])
 
     def test_short_whole_clause_passes(self):
-        final = "Why? Honestly, it was terrifying."
-        self.assertEqual(run(final)[1], 0)
-
-    def test_invented_transition_flagged(self):
-        final = "Here's the thing nobody tells you: deep work dies in fragments."
-        findings, flagged = run(final)
-        self.assertGreater(flagged, 0)
-        self.assertIn("here's", findings[0].flagged[0])
-
-    def test_synonym_swap_flagged(self):
-        final = "Most managers believe meetings are productive."
-        findings, flagged = run(final)
-        self.assertGreaterEqual(flagged, 1)
-        self.assertTrue(any("believe" in s for s in findings[0].flagged))
-
-    def test_word_salad_from_my_vocabulary_flagged(self):
-        # Single words of mine glued together are not my sentences.
-        final = "Managers quit meetings."
-        self.assertGreater(run(final)[1], 0)
-
-    def test_unfilled_gap_flagged(self):
-        final = "Deep work dies in fragments. [GAP: what changed your mind?]"
-        findings, _ = run(final)
-        self.assertTrue(any("unfilled" in s for s in findings[0].flagged))
+        self.assertEqual(unmarked("Why? Honestly, it was terrifying."), [])
 
     def test_markdown_and_curly_quotes_ignored(self):
-        final = "## Deep work dies in fragments\n\n- **Honestly**, it was terrifying.\n- They’re not… wait: they are not."
-        findings, flagged = run(final, RAW.replace("They are not.", "They are not. They're not."))
-        # "wait" is not mine
-        self.assertEqual(flagged, 1, findings)
+        post = "## Deep work dies in fragments\n\n- **Honestly**, it was terrifying.\n- They’re not… wait: they are not."
+        self.assertEqual(unmarked(post, RAW.replace("They are not.", "They are not. They're not.")), ["wait"])
 
-    def test_interview_questions_not_counted_but_answers_are(self):
-        with tempfile.TemporaryDirectory() as d:
-            d = Path(d)
-            (d / "raw.md").write_text("Meetings kill focus.\n", encoding="utf-8")
-            (d / "interview.md").write_text("> Q1: What is the hidden cost nobody measures?\n\nThe cost is attention.\n", encoding="utf-8")
-            src = cw.build_source(cw.collect_sources(d, []), GLUE)
-            ok = cw.check_text("Meetings kill focus. The cost is attention.", src, GLUE)
-            bad = cw.check_text("What is the hidden cost nobody measures?", src, GLUE)
-            self.assertEqual(ok[2], 0)
-            self.assertGreater(bad[2], 0)
+    def test_synonym_swap_flagged(self):
+        self.assertTrue(any("believe" in s for s in unmarked("Most managers believe meetings are productive.")))
 
-    def test_allow_txt_counts_as_mine(self):
-        with tempfile.TemporaryDirectory() as d:
-            d = Path(d)
-            (d / "raw.md").write_text("I quits my job.\n", encoding="utf-8")
-            (d / "allow.txt").write_text("# approved fixes\nI quit my job\n", encoding="utf-8")
-            src = cw.build_source(cw.collect_sources(d, []), GLUE)
-            self.assertEqual(cw.check_text("I quit my job.", src, GLUE)[2], 0)
+    def test_word_salad_from_writer_vocabulary_flagged(self):
+        self.assertNotEqual(unmarked("Managers quit meetings."), [])
 
-    def test_section_only_checks_text(self):
-        with tempfile.TemporaryDirectory() as d:
-            d = Path(d)
-            (d / "raw.md").write_text(RAW, encoding="utf-8")
-            (d / "structure-linkedin.md").write_text(
-                "## Outline\nHook first because invented rationale.\n\n"
-                "## Text\nDeep work dies in fragments.\n\n"
-                "## Suggestions\n1. Lead with the cost.\n"
-            , encoding="utf-8")
-            f = str(d / "structure-linkedin.md")
-            self.assertEqual(cw.main([f, "--section", "Text"]), 0)
-            self.assertEqual(cw.main([f]), 1)
-            self.assertEqual(cw.main([f, "--section", "Missing"]), 2)
 
-    def test_sources_only_verifies_raw_against_journal(self):
-        with tempfile.TemporaryDirectory() as d:
-            d = Path(d)
-            entry = d / "2026-01-05.md"
-            entry.write_text("---\nthemes: [work]\n---\n\n## 09:10\nso today i realised meetings are basically where focus goes to die\n", encoding="utf-8")
-            draft = d / "drafts" / "focus"
-            draft.mkdir(parents=True)
-            (draft / "raw.md").write_text("<!-- from journal -->\nso today i realised meetings are basically where focus goes to die\n", encoding="utf-8")
-            self.assertEqual(cw.main([str(draft / "raw.md"), "--sources-only", "--source", str(entry)]), 0)
-            (draft / "raw.md").write_text("Today I realised meetings are where concentration goes to die.\n", encoding="utf-8")
-            self.assertEqual(cw.main([str(draft / "raw.md"), "--sources-only", "--source", str(entry)]), 1)
-            self.assertEqual(cw.main([str(draft / "raw.md"), "--sources-only"]), 2)
+class AddedWordsTest(unittest.TestCase):
+    def test_REQ_002_added_words_are_listed(self):
+        post = "{+Here's the thing nobody tells you:+} deep work dies in fragments.\nWhy? {+Simple.+}"
+        report = check(post)
+        self.assertEqual(report.added, [(1, "Here's the thing nobody tells you:"), (2, "Simple.")])
+        self.assertEqual(report.unmarked, [])
+        self.assertTrue(report.ready)
 
-    def test_cli_exit_codes(self):
+    def test_REQ_002_unmarked_invented_words_fail(self):
+        report = check("Here's the thing nobody tells you: deep work dies in fragments.")
+        self.assertFalse(report.ready)
+        self.assertIn("here's", report.unmarked[0][1])
+
+    def test_REQ_002_connectors_are_not_exempt(self):
+        self.assertEqual(unmarked("Most managers think meetings are productive, but they are not."), ["but"])
+        report = check("Most managers think meetings are productive, {+but+} they are not.")
+        self.assertEqual((report.added, report.unmarked), ([(1, "but")], []))
+
+    def test_REQ_003_open_question_means_not_ready(self):
+        report = check("Deep work dies in fragments. [ASK: what changed your mind?]")
+        self.assertEqual(report.questions, [(1, "[ASK: what changed your mind?]")])
+        self.assertEqual(report.unmarked, [])
+        self.assertFalse(report.ready)
+
+    def test_REQ_003_added_number_fails(self):
+        report = check("{+After 3 weeks,+} deep work dies in fragments.")
+        self.assertEqual(report.numbers, [(1, "After 3 weeks,")])
+        self.assertFalse(report.ready)
+
+
+class CliTest(unittest.TestCase):
+    def test_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:
-            d = Path(d)
-            (d / "raw.md").write_text(RAW, encoding="utf-8")
-            (d / "final.md").write_text("Deep work dies in fragments.\n", encoding="utf-8")
-            self.assertEqual(cw.main([str(d / "final.md")]), 0)
-            (d / "final.md").write_text("Deep work truly dies in tiny fragments.\n", encoding="utf-8")
-            self.assertEqual(cw.main([str(d / "final.md")]), 1)
+            draft = Path(d)
+            self.assertEqual(run_cli(draft, "Deep work dies in fragments.\n")[0], 0)
+            self.assertEqual(run_cli(draft, "{+Truly,+} deep work dies in fragments.\n")[0], 0)
+            self.assertEqual(run_cli(draft, "Deep work truly dies in tiny fragments.\n")[0], 1)
+            self.assertEqual(run_cli(draft, "[ASK: when?]\n")[0], 1)
+            self.assertEqual(cw.main([str(draft / "missing.md")]), 2)
+
+    def test_answers_count_as_the_writers_words(self):
+        with tempfile.TemporaryDirectory() as d:
+            draft = Path(d)
+            post = "Deep work dies in fragments. The cost is attention.\n"
+            self.assertEqual(run_cli(draft, post)[0], 1)
+            self.assertEqual(run_cli(draft, post, answers="the cost is attention\n")[0], 0)
+
+    def test_report_lists_added_words(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, out = run_cli(Path(d), "{+Here is the point.+}\nDeep work dies in fragments.\n")
+            self.assertEqual(code, 0)
+            self.assertIn("Added by the coach (1):\n  line 1: Here is the point.", out)
+
+    def test_REQ_001_check_never_touches_raw(self):
+        with tempfile.TemporaryDirectory() as d:
+            draft = Path(d)
+            run_cli(draft, "{+So+} deep work dies in fragments.\n")
+            self.assertEqual((draft / "raw.md").read_bytes(), RAW.encode("utf-8"))
+
+    def test_needs_raw_text(self):
+        with tempfile.TemporaryDirectory() as d:
+            post = Path(d) / "post-x.md"
+            post.write_text("anything\n", encoding="utf-8")
+            self.assertEqual(cw.main([str(post)]), 2)
 
 
 if __name__ == "__main__":
