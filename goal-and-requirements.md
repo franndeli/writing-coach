@@ -19,8 +19,8 @@ sounds like AI, and slips in things that never happened.
 ## What it does
 
 - **Write.** The writer dictates or pastes what they want to tell and names the platforms (default: LinkedIn and X).
-  The coach saves the raw text and returns a clean post per platform, in the language of the writer's samples for
-  that platform unless they say otherwise. Under the post it lists what it added and the facts it is missing. The
+  The coach saves the raw text and returns a clean post per platform, in the publishing language the writer set
+  once in their workspace (the coach asks the first time). Under the post it lists what it added and the facts it is missing. The
   writer says what to change; the coach revises. When the writer approves, the post joins the samples and the coach
   refreshes `STYLE.md`, saying in one line what changed.
 - **Setup.** Create the writer's private workspace and build `STYLE.md` from their published samples.
@@ -44,10 +44,10 @@ Example: given a dictation in Spanish and English samples, when the coach writes
 is in English with no marks in it, and under it reads "Added by me: nothing." or the list of additions.
 
 **REQ-003** The coach never invents an event, failure, result, number or name. It writes the post without the
-missing fact and asks for it under the post. A post with a number in digits that appears nowhere in the raw text
-or the answers fails the post check; spelled-out numbers, names and events rest on the coach following this rule.
+missing fact and asks for it under the post. No script catches an invented fact; this rests on the coach and on
+the "Added by me" list.
 Example: given a story with no outcome, when the coach writes the post, then the outcome is absent and "I'm
-missing: what happened next?" is under it; and a post saying "12 people" when the writer said "11" fails the check.
+missing: what happened next?" is under it.
 
 **REQ-004** Setup never overwrites a file that already exists in the workspace, including samples. `STYLE.md`
 changes only through the style refresh, which runs after a new sample is saved.
@@ -63,9 +63,11 @@ a fresh folder, then the workspace has its own git repository and no remote.
 
 ## Decisions
 
-- Only cheap mechanical checks: the raw text is saved by a script that cannot replace it, and a post check catches
-  numbers in digits that the writer never gave (digits survive translation) and X posts over 280 characters.
-  Faithfulness and the "Added by me" list are the coach's judgement. A word-by-word checker was dropped because it
-  cannot work across languages.
+- Only two things are mechanical: the raw text is saved by a script that cannot replace it, and X posts over 280
+  characters fail a length check. Faithfulness, the "Added by me" list and the absence of invented facts are the
+  coach's judgement. A word-by-word checker and a digits check were dropped: neither works across languages or
+  between spelled and written numbers, and the digits check blocked numbers the writer did say.
+- Setup commits exactly the files it created, and each workflow commits only the files it wrote, so the writer's
+  own uncommitted work is never swept into a commit.
 - `STYLE.md` describes how the writer writes, with quotes from their samples. Approved posts become samples, so the
   profile follows the writer. The workspace's git history is the record of how it changed.

@@ -5,6 +5,7 @@ small workspace that shows one post, from a messy dictation to a LinkedIn post a
 
 ```
 examples/alex/
+├── AGENTS.md                     publishing language: English
 ├── STYLE.md                      how Alex writes, quoting the samples
 ├── samples/                      Alex's published posts, including the two below
 └── drafts/meetings-tax/
@@ -23,7 +24,7 @@ and says *"write this for LinkedIn and X"*. The coach saves it untouched with `s
 
 ## 2. The coach writes, and asks
 
-Alex's samples are in English, so the posts are in English: a faithful translation, reordered, the dentist cut.
+Alex's `AGENTS.md` sets English as the publishing language, so the posts are in English: a faithful translation, reordered, the dentist cut.
 Under the LinkedIn post the coach says:
 
 ```
@@ -38,13 +39,12 @@ y pasar al pipeline estándar. llevábamos un mes dándole vueltas"*, saved with
 ## 3. The check
 
 ```console
-$ python3 check_post.py drafts/meetings-tax/post-linkedin.md
-✅ drafts/meetings-tax/post-linkedin.md: every number comes from the writer and the length fits.
+$ python3 check_x_length.py drafts/meetings-tax/post-x.md
+✅ drafts/meetings-tax/post-x.md: every post fits in 280 characters.
 ```
 
-Had the coach written "12 people", the check would fail: 12 is nowhere in what Alex said. It only sees numbers in
-digits and the X length; whether a name or an event was made up rests on the coach following its rules, and on the
-"Added by me" list.
+That is the only check on the post. Whether a number, a name or an event was made up rests on the coach following
+its rules, and on Alex reading the "Added by me" list.
 
 ## 4. Alex approves
 
@@ -55,5 +55,5 @@ posts: you close on a flat claim, and you publish in English."*
 
 ```sh
 cd examples/alex
-python3 ../../skills/writing-coach/scripts/check_post.py drafts/meetings-tax/post-x.md
+python3 ../../skills/writing-coach/scripts/check_x_length.py drafts/meetings-tax/post-x.md
 ```

@@ -19,7 +19,7 @@ Thanks for helping! This project is small on purpose: Markdown instructions plus
 |---|---|
 | `skills/writing-coach/SKILL.md` | Find the workspace, the rules, pick a workflow |
 | `skills/writing-coach/references/` | `write.md` and `setup.md`, the two workflows |
-| `skills/writing-coach/scripts/` | `init_workspace.py`, `save.py`, `check_post.py`, `inputs.py` |
+| `skills/writing-coach/scripts/` | `init_workspace.py`, `save.py`, `check_x_length.py`, `inputs.py` |
 | `skills/writing-coach/assets/workspace/` | Template copied into a new private workspace |
 | `prompts/`, `commands/` | Pi and Claude Code slash commands |
 | `examples/alex/` | Worked example (fictional) |

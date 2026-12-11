@@ -3,7 +3,8 @@
 Tell it what happened, in any language. Get back a post for LinkedIn, X or a blog, in your own voice.
 
 You dictate or paste your material. The coach returns a clean post in the language you publish in, faithful to what
-you said, and lists under it anything it added and the facts it still needs. It never makes those facts up:
+you said, and lists under it anything it added and the facts it still needs. It is told never to make those facts
+up; no script can catch it if it does, so read the "Added by me" list:
 
 ```
 I deleted about two thousand lines.
@@ -27,8 +28,9 @@ You need Python 3.9+ and git. On Windows, use `python` instead of `python3`.
 
 ## Use
 
-1. **Setup.** Say *"set up my writing workspace"*. It creates a private folder, `~/writing` by default. Give it
-   10–20 of your published posts and it writes `STYLE.md`, a description of how you write.
+1. **Setup.** Say *"set up my writing workspace"*. It creates a private folder, `~/writing` by default. It asks
+   once which language you publish in. Give it 10–20 of your published posts and it writes `STYLE.md`, a
+   description of how you write.
 2. **Write.** Open your agent in that folder and say *"write this for LinkedIn: …"*. Without a platform you get
    LinkedIn and X.
 3. **Revise.** Answer its questions and say what to change. When you approve, the post joins your samples and

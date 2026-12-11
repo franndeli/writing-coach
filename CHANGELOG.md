@@ -18,10 +18,13 @@ setups; read what was removed.
   without them. The list is the coach's judgement; no script checks it.
 - **`save.py`** saves the raw text byte for byte and refuses to replace it, appends your later answers verbatim,
   and saves samples without ever replacing one.
-- **`check_post.py`** fails when a post has a number in digits that you never gave, or an X post over 280
-  characters. It does not see spelled-out numbers, names or events.
-- Setup refuses to create a workspace inside the tool, fails when git is missing or `git init` fails, and checks
-  that nothing is in the way before writing a file.
+- **`check_x_length.py`** fails when an X post, or any post of a thread, is over 280 characters. That is the only
+  check on a post: no script catches an invented fact, number or name; that rests on the coach and on the
+  "Added by me" list.
+- **Publishing language** is set once in the workspace `AGENTS.md`; the coach asks the first time.
+- Setup refuses to create a workspace inside the tool, fails when git is missing or a git step fails, checks that
+  nothing is in the way before writing a file, and commits exactly the files it created. Each workflow commits only
+  the files it wrote.
 - When you approve a post, it joins your samples and the coach refreshes `STYLE.md`, telling you in one line what
   changed. X is a supported platform (`samples/x/`).
 
